@@ -14,6 +14,7 @@
   "dependencies": {
     "@lifeos/core": "workspace:*",
     "@lifeos/schemas": "workspace:*",
+    "@lifeos/security": "workspace:*",
     "@supabase/supabase-js": "^2.58.0"
   }
 }

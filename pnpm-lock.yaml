@@ -211,6 +211,9 @@ importers:
       '@lifeos/schemas':
         specifier: workspace:*
         version: link:../schemas
+      '@lifeos/security':
+        specifier: workspace:*
+        version: link:../security
       '@supabase/supabase-js':
         specifier: ^2.58.0
         version: 2.110.8

@@ -1,0 +1,9 @@
+/*
+ * The design system owns the tokens, the base layer and the glass utilities.
+ * Tailwind needs to see the class names used across the workspace, so the
+ * shared UI package is registered as a content source here.
+ */
+@import '@lifeos/ui/styles.css';
+
+@source '../src';
+@source '../../../packages/ui/src';
