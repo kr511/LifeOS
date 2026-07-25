@@ -95,8 +95,16 @@ export const GMAIL_MANIFEST: ConnectorManifest = {
     },
   ],
   requiredScopes: [
-    { scope: 'https://www.googleapis.com/auth/gmail.readonly', reason: 'Nachrichten lesen', optional: false },
-    { scope: 'https://www.googleapis.com/auth/gmail.compose', reason: 'Entwürfe anlegen', optional: true },
+    {
+      scope: 'https://www.googleapis.com/auth/gmail.readonly',
+      reason: 'Nachrichten lesen',
+      optional: false,
+    },
+    {
+      scope: 'https://www.googleapis.com/auth/gmail.compose',
+      reason: 'Entwürfe anlegen',
+      optional: true,
+    },
   ],
   docsUrl: 'https://developers.google.com/gmail/api',
   setupUrl: 'https://console.cloud.google.com/apis/credentials',
@@ -139,7 +147,9 @@ export const VERCEL_MANIFEST: ConnectorManifest = {
     },
   ],
   writes: [],
-  requiredScopes: [{ scope: 'read:deployments', reason: 'Deployments und Status lesen', optional: false }],
+  requiredScopes: [
+    { scope: 'read:deployments', reason: 'Deployments und Status lesen', optional: false },
+  ],
   docsUrl: 'https://vercel.com/docs/rest-api',
   setupUrl: 'https://vercel.com/account/tokens',
   desktopOnly: false,
@@ -264,7 +274,11 @@ export const DISCORD_MANIFEST: ConnectorManifest = {
   ],
   requiredScopes: [
     { scope: 'bot', reason: 'Bot in ausgewählte Server einladen', optional: false },
-    { scope: 'messages.read', reason: 'Nachrichten in freigegebenen Kanälen lesen', optional: false },
+    {
+      scope: 'messages.read',
+      reason: 'Nachrichten in freigegebenen Kanälen lesen',
+      optional: false,
+    },
   ],
   docsUrl: 'https://discord.com/developers/docs/intro',
   setupUrl: 'https://discord.com/developers/applications',
@@ -344,7 +358,11 @@ export const YOUTUBE_MANIFEST: ConnectorManifest = {
   ],
   writes: [],
   requiredScopes: [
-    { scope: 'https://www.googleapis.com/auth/youtube.readonly', reason: 'Abos und Playlists lesen', optional: false },
+    {
+      scope: 'https://www.googleapis.com/auth/youtube.readonly',
+      reason: 'Abos und Playlists lesen',
+      optional: false,
+    },
   ],
   docsUrl: 'https://developers.google.com/youtube/v3',
   setupUrl: 'https://console.cloud.google.com/apis/credentials',

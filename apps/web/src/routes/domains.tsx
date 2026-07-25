@@ -4,7 +4,13 @@ import { Badge, Button, EmptyState, GlassPanel, PrivacyBadge, Stat, StatusDot } 
 import { CircleDollarSign, Gamepad2, HeartPulse, Play, Terminal } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { formatCurrencyMinor, formatMinutes, formatNumber, formatRelative, sourceLabel } from '../lib/format.js';
+import {
+  formatCurrencyMinor,
+  formatMinutes,
+  formatNumber,
+  formatRelative,
+  sourceLabel,
+} from '../lib/format.js';
 import { useCollection } from '../lib/hooks.js';
 
 /**
@@ -26,9 +32,13 @@ function Sparkline({
   points: Array<{ date: string; value: number | null }>;
   label: string;
 }) {
-  const values = points.map((point) => point.value).filter((value): value is number => value !== null);
+  const values = points
+    .map((point) => point.value)
+    .filter((value): value is number => value !== null);
   if (values.length < 2) {
-    return <p className="text-[11px] text-[var(--color-muted-foreground)]">Zu wenige Datenpunkte.</p>;
+    return (
+      <p className="text-[11px] text-[var(--color-muted-foreground)]">Zu wenige Datenpunkte.</p>
+    );
   }
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -116,7 +126,9 @@ function MetricCard({
 
 export function HealthRoute() {
   const metricsQuery = useCollection('metrics', { limit: 5000 });
-  const metrics = metricsQuery.data ?? [];
+  // Memoised: `?? []` creates a new array each render, which would defeat
+  // every downstream useMemo that depends on it.
+  const metrics = React.useMemo(() => metricsQuery.data ?? [], [metricsQuery.data]);
   const hasData = metrics.length > 0;
 
   const daily = React.useMemo(() => aggregateDaily(metrics), [metrics]);
@@ -167,7 +179,12 @@ export function HealthRoute() {
               label="Schlaf"
               formatter={formatMinutes}
             />
-            <MetricCard metrics={metrics} metricType="active-calories" label="Aktivitätskalorien" unit="kcal" />
+            <MetricCard
+              metrics={metrics}
+              metricType="active-calories"
+              label="Aktivitätskalorien"
+              unit="kcal"
+            />
           </div>
 
           <GlassPanel className="p-4">
@@ -188,7 +205,10 @@ export function HealthRoute() {
                     .reverse()
                     .slice(0, 25)
                     .map((point) => (
-                      <tr key={`${point.date}-${point.metricType}`} className="border-b border-[var(--color-border)]/60">
+                      <tr
+                        key={`${point.date}-${point.metricType}`}
+                        className="border-b border-[var(--color-border)]/60"
+                      >
                         <td className="py-1.5 pr-3 font-mono">{point.date}</td>
                         <td className="py-1.5 pr-3">{point.metricType}</td>
                         <td className="py-1.5 pr-3 tabular-nums">
@@ -216,13 +236,21 @@ export function FinanceRoute() {
     sort: { key: 'occurredAt', direction: 'desc' },
     limit: 2000,
   });
-  const transactions = transactionsQuery.data ?? [];
+  const transactions = React.useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data]);
 
   const monthly = React.useMemo(() => {
-    const buckets = new Map<string, { income: number; expense: number; fees: number; currency: string }>();
+    const buckets = new Map<
+      string,
+      { income: number; expense: number; fees: number; currency: string }
+    >();
     for (const transaction of transactions) {
       const key = transaction.occurredAt.slice(0, 7);
-      const bucket = buckets.get(key) ?? { income: 0, expense: 0, fees: 0, currency: transaction.currency };
+      const bucket = buckets.get(key) ?? {
+        income: 0,
+        expense: 0,
+        fees: 0,
+        currency: transaction.currency,
+      };
       if (transaction.direction === 'income') bucket.income += transaction.amountMinor;
       else if (transaction.direction === 'expense') bucket.expense += transaction.amountMinor;
       bucket.fees += transaction.feeMinor;
@@ -296,7 +324,9 @@ export function FinanceRoute() {
                 <tbody>
                   {transactions.slice(0, 100).map((transaction) => (
                     <tr key={transaction.id} className="border-b border-[var(--color-border)]/60">
-                      <td className="py-1.5 pr-3 font-mono">{transaction.occurredAt.slice(0, 10)}</td>
+                      <td className="py-1.5 pr-3 font-mono">
+                        {transaction.occurredAt.slice(0, 10)}
+                      </td>
                       <td className="py-1.5 pr-3">{transaction.counterparty ?? '—'}</td>
                       <td className="py-1.5 pr-3">{transaction.category ?? '—'}</td>
                       <td
@@ -333,11 +363,12 @@ export function DevelopmentRoute() {
     sort: { key: 'occurredAt', direction: 'desc' },
     limit: 500,
   });
-  const activity = activityQuery.data ?? [];
+  const activity = React.useMemo(() => activityQuery.data ?? [], [activityQuery.data]);
 
   const byRepo = React.useMemo(() => {
     const counts = new Map<string, number>();
-    for (const item of activity) counts.set(item.repository, (counts.get(item.repository) ?? 0) + 1);
+    for (const item of activity)
+      counts.set(item.repository, (counts.get(item.repository) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [activity]);
 
@@ -370,10 +401,16 @@ export function DevelopmentRoute() {
         <>
           <div className="grid gap-3 md:grid-cols-4">
             <GlassPanel className="p-4">
-              <Stat label="Commits" value={activity.filter((item) => item.kind === 'commit').length} />
+              <Stat
+                label="Commits"
+                value={activity.filter((item) => item.kind === 'commit').length}
+              />
             </GlassPanel>
             <GlassPanel className="p-4">
-              <Stat label="Pull Requests" value={activity.filter((item) => item.kind === 'pull-request').length} />
+              <Stat
+                label="Pull Requests"
+                value={activity.filter((item) => item.kind === 'pull-request').length}
+              />
             </GlassPanel>
             <GlassPanel className="p-4">
               <Stat label="Offene Reviews" value={reviews.length} />
@@ -476,7 +513,11 @@ export function MediaRoute() {
               <Stat label="Gesamtdauer" value={formatMinutes(totalSeconds / 60)} />
             </GlassPanel>
             <GlassPanel className="p-4">
-              <Stat label="Davon geschätzt" value={estimated} hint="Netflix liefert keine echten Dauern" />
+              <Stat
+                label="Davon geschätzt"
+                value={estimated}
+                hint="Netflix liefert keine echten Dauern"
+              />
             </GlassPanel>
           </div>
 

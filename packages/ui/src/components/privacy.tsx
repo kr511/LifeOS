@@ -11,11 +11,7 @@ import { cn } from '../lib/cn.js';
  */
 
 export type PrivacyScopeValue =
-  | 'local-only'
-  | 'cloud-synced'
-  | 'external'
-  | 'sensitive'
-  | 'read-only';
+  'local-only' | 'cloud-synced' | 'external' | 'sensitive' | 'read-only';
 
 export type PrivacyFlagValue = 'sensitive' | 'read-only' | 'encrypted' | 'redacted';
 

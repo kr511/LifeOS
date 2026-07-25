@@ -33,11 +33,7 @@ export function corsHeaders(request: Request): Record<string, string> {
   };
 }
 
-export function jsonResponse(
-  request: Request,
-  body: unknown,
-  status = 200,
-): Response {
+export function jsonResponse(request: Request, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {

@@ -1,8 +1,4 @@
-import type {
-  ConnectorHealth,
-  ConnectorManifest,
-  DevelopmentActivity,
-} from '@lifeos/schemas';
+import type { ConnectorHealth, ConnectorManifest, DevelopmentActivity } from '@lifeos/schemas';
 import { developmentToEvent, nowIso } from '@lifeos/core';
 import { secretHint, secretRef } from '@lifeos/security';
 import { BaseConnector } from '../sdk/base.js';
@@ -68,8 +64,16 @@ export const GITHUB_MANIFEST: ConnectorManifest = {
   ],
   writes: [],
   requiredScopes: [
-    { scope: 'repo:read (Contents: Read-only)', reason: 'Commits und Repository-Metadaten lesen', optional: false },
-    { scope: 'pull_requests:read', reason: 'Pull Requests und Review-Anfragen lesen', optional: true },
+    {
+      scope: 'repo:read (Contents: Read-only)',
+      reason: 'Commits und Repository-Metadaten lesen',
+      optional: false,
+    },
+    {
+      scope: 'pull_requests:read',
+      reason: 'Pull Requests und Review-Anfragen lesen',
+      optional: true,
+    },
     { scope: 'actions:read', reason: 'Status von GitHub Actions lesen', optional: true },
   ],
   docsUrl: 'https://docs.github.com/en/rest',
@@ -162,7 +166,10 @@ export class GitHubConnector extends BaseConnector {
       const account = await this.createAccount(context, {
         label: user.data.login,
         secretRef: ref,
-        grantedScopes: (user.headers.get('x-oauth-scopes') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+        grantedScopes: (user.headers.get('x-oauth-scopes') ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
         settings: { login: user.data.login, avatarUrl: user.data.avatar_url, repositoryLimit: 10 },
       });
 
@@ -208,7 +215,8 @@ export class GitHubConnector extends BaseConnector {
       const message = error instanceof Error ? error.message : String(error);
       return {
         ...base,
-        status: error instanceof ConnectorError && error.options.kind === 'auth' ? 'expired' : 'error',
+        status:
+          error instanceof ConnectorError && error.options.kind === 'auth' ? 'expired' : 'error',
         reachable: false,
         message,
       };
@@ -223,8 +231,7 @@ export class GitHubConnector extends BaseConnector {
 
     const login = String(context.account?.settings.login ?? '');
     const since =
-      options.since ??
-      new Date(context.now().getTime() - 30 * 86_400_000).toISOString();
+      options.since ?? new Date(context.now().getTime() - 30 * 86_400_000).toISOString();
 
     const warnings: string[] = [];
     const activities: DevelopmentActivity[] = [];
@@ -272,7 +279,9 @@ export class GitHubConnector extends BaseConnector {
             );
           }
         } catch (error) {
-          warnings.push(`${repo.full_name}: ${error instanceof Error ? error.message : String(error)}`);
+          warnings.push(
+            `${repo.full_name}: ${error instanceof Error ? error.message : String(error)}`,
+          );
         }
 
         // --- workflow runs ---------------------------------------------
@@ -339,7 +348,9 @@ export class GitHubConnector extends BaseConnector {
               );
             }
           } catch (error) {
-            warnings.push(`Suche "${kind}": ${error instanceof Error ? error.message : String(error)}`);
+            warnings.push(
+              `Suche "${kind}": ${error instanceof Error ? error.message : String(error)}`,
+            );
           }
         }
       } else {
@@ -356,9 +367,19 @@ export class GitHubConnector extends BaseConnector {
     let unchanged = 0;
 
     for (const activity of activities) {
-      const { id: _id, userId: _userId, createdAt: _createdAt, updatedAt: _updatedAt,
-        source: _source, sourceAccountId: _accountId, externalId, importedAt: _importedAt,
-        lastSyncedAt: _lastSyncedAt, rawPayloadHash: _hash, ...data } = activity;
+      const {
+        id: _id,
+        userId: _userId,
+        createdAt: _createdAt,
+        updatedAt: _updatedAt,
+        source: _source,
+        sourceAccountId: _accountId,
+        externalId,
+        importedAt: _importedAt,
+        lastSyncedAt: _lastSyncedAt,
+        rawPayloadHash: _hash,
+        ...data
+      } = activity;
 
       const result = await context.repository.upsertExternal({
         collection: 'development',

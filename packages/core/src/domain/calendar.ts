@@ -2,7 +2,10 @@ import type { CalendarConflict, CalendarEvent, FreeSlot } from '@lifeos/schemas'
 import { endOfDay, minutesBetween, startOfDay, toDayKey } from '../util/time.js';
 
 /** Events that occupy a given day, ordered by start time. */
-export function eventsOnDay(events: CalendarEvent[], day: Date | string = new Date()): CalendarEvent[] {
+export function eventsOnDay(
+  events: CalendarEvent[],
+  day: Date | string = new Date(),
+): CalendarEvent[] {
   const key = toDayKey(day);
   return events
     .filter((event) => {
@@ -142,8 +145,7 @@ export function buildDayAgenda(
     freeSlots: findFreeSlots(dayEvents, day),
     conflicts: findConflicts(dayEvents),
     busyMinutes,
-    nextEvent:
-      dayEvents.find((event) => Date.parse(event.startsAt) >= now.getTime()) ?? null,
+    nextEvent: dayEvents.find((event) => Date.parse(event.startsAt) >= now.getTime()) ?? null,
   };
 }
 

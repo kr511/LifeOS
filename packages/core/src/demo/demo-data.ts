@@ -125,8 +125,14 @@ export function buildDemoDataset(): DemoDataset {
     task('Supabase RLS-Policies prüfen', 'high', 'todo', 2, projectId, ['security']),
     task('Krafttraining Beine', 'medium', 'todo', 0, projects[1]!.id, ['training']),
     task('Steuerunterlagen sortieren', 'low', 'blocked', 9, null, ['finanzen']),
-    { ...task('Vercel-Deployment prüfen', 'medium', 'done', -2, projectId, ['devops']), completedAt: iso(1, 18) },
-    { ...task('Einkaufsliste schreiben', 'none', 'done', -1, null, []), completedAt: iso(0, 8, 30) },
+    {
+      ...task('Vercel-Deployment prüfen', 'medium', 'done', -2, projectId, ['devops']),
+      completedAt: iso(1, 18),
+    },
+    {
+      ...task('Einkaufsliste schreiben', 'none', 'done', -1, null, []),
+      completedAt: iso(0, 8, 30),
+    },
   ];
 
   function task(
@@ -359,7 +365,12 @@ export function buildDemoDataset(): DemoDataset {
     game('Baldurs Gate 3', 6_310, 320, 1),
   ];
 
-  function game(name: string, total: number, recent: number, lastPlayedDaysAgo: number): GameActivity {
+  function game(
+    name: string,
+    total: number,
+    recent: number,
+    lastPlayedDaysAgo: number,
+  ): GameActivity {
     return {
       ...base(iso(lastPlayedDaysAgo, 22)),
       ...external(`game-${name}`),
@@ -465,7 +476,8 @@ export function buildDemoDataset(): DemoDataset {
       ...base(iso(20)),
       id: id('memories'),
       title: 'Bevorzugte Arbeitszeit',
-      content: 'Tiefe Arbeit funktioniert am besten zwischen 9 und 12 Uhr. Termine lieber nachmittags.',
+      content:
+        'Tiefe Arbeit funktioniert am besten zwischen 9 und 12 Uhr. Termine lieber nachmittags.',
       kind: 'preference',
       vaultPath: 'LifeOS/Memory/Bevorzugte-Arbeitszeit.md',
       createdByAgent: null,
@@ -519,17 +531,20 @@ export function buildDemoDataset(): DemoDataset {
       privacyScope: 'cloud-synced',
       relatedEntity: 'calendarEvents',
       relatedEntityId: item.id,
-      durationSeconds: Math.round(
-        (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000,
-      ),
+      durationSeconds: Math.round((Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000),
     });
   }
   for (const item of media) {
-    pushEvent(item.kind === 'track' ? 'track-played' : 'video-watched', item.title, item.occurredAt, {
-      durationSeconds: item.durationSeconds,
-      relatedEntity: 'media',
-      relatedEntityId: item.id,
-    });
+    pushEvent(
+      item.kind === 'track' ? 'track-played' : 'video-watched',
+      item.title,
+      item.occurredAt,
+      {
+        durationSeconds: item.durationSeconds,
+        relatedEntity: 'media',
+        relatedEntityId: item.id,
+      },
+    );
   }
   for (const item of documents) {
     pushEvent('note-updated', item.title, item.modifiedAt, {
@@ -539,7 +554,10 @@ export function buildDemoDataset(): DemoDataset {
     });
   }
   for (const day of [0, 2, 4]) {
-    pushEvent('workout', 'Krafttraining', iso(day, 18), { durationSeconds: 3_600, tags: ['training'] });
+    pushEvent('workout', 'Krafttraining', iso(day, 18), {
+      durationSeconds: 3_600,
+      tags: ['training'],
+    });
   }
   for (const day of [0, 1, 2]) {
     pushEvent('meal', 'Mittagessen', iso(day, 12, 30), { tags: ['ernährung'] });

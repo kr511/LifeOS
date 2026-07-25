@@ -10,14 +10,7 @@ import {
   renderContext,
   type AgentContext,
 } from '@lifeos/agents';
-import {
-  Badge,
-  Button,
-  GlassPanel,
-  PrivacyBadge,
-  Select,
-  Textarea,
-} from '@lifeos/ui';
+import { Badge, Button, GlassPanel, PrivacyBadge, Select, Textarea } from '@lifeos/ui';
 import { Bot, Clipboard, ExternalLink, ShieldCheck } from 'lucide-react';
 import * as React from 'react';
 import { formatRelative } from '../lib/format.js';
@@ -89,7 +82,9 @@ export function AgentsRoute() {
 
   const copy = async () => {
     const ok = await copyToClipboard(prompt);
-    setStatus(ok ? 'Prompt in die Zwischenablage kopiert.' : 'Kopieren wurde vom Browser blockiert.');
+    setStatus(
+      ok ? 'Prompt in die Zwischenablage kopiert.' : 'Kopieren wurde vom Browser blockiert.',
+    );
   };
 
   return (
@@ -108,10 +103,17 @@ export function AgentsRoute() {
       <GlassPanel className="space-y-3 p-4">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-56 flex-1">
-            <label htmlFor="agent" className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+            <label
+              htmlFor="agent"
+              className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+            >
               Agent
             </label>
-            <Select id="agent" value={agentId} onChange={(event) => setAgentId(event.target.value as AgentId)}>
+            <Select
+              id="agent"
+              value={agentId}
+              onChange={(event) => setAgentId(event.target.value as AgentId)}
+            >
               {AGENT_DEFINITIONS.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.name}
@@ -168,7 +170,10 @@ export function AgentsRoute() {
             Kontext & Prompt erzeugen
           </Button>
           <span className="text-[11px] text-[var(--color-muted-foreground)]">
-            Modus: {settings.ai.mode === 'manual-clipboard' ? 'kostenlos (Zwischenablage)' : settings.ai.mode}
+            Modus:{' '}
+            {settings.ai.mode === 'manual-clipboard'
+              ? 'kostenlos (Zwischenablage)'
+              : settings.ai.mode}
           </span>
         </div>
         {status ? (
@@ -181,7 +186,9 @@ export function AgentsRoute() {
       {context ? (
         <GlassPanel className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Kontext ({context.estimatedTokens} Tokens geschätzt)</h2>
+            <h2 className="text-sm font-semibold">
+              Kontext ({context.estimatedTokens} Tokens geschätzt)
+            </h2>
             <div className="flex flex-wrap gap-1">
               {context.usedScopes.map((scope) => (
                 <Badge key={scope} tone="primary">
@@ -200,14 +207,21 @@ export function AgentsRoute() {
               <Clipboard />
               Prompt kopieren
             </Button>
-            <Button variant="outline" size="sm" onClick={() => void platform.openExternal(CHATGPT_URL)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void platform.openExternal(CHATGPT_URL)}
+            >
               <ExternalLink />
               ChatGPT öffnen
             </Button>
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="answer" className="text-xs font-medium text-[var(--color-muted-foreground)]">
+            <label
+              htmlFor="answer"
+              className="text-xs font-medium text-[var(--color-muted-foreground)]"
+            >
               Antwort zurück importieren
             </label>
             <Textarea
@@ -267,7 +281,9 @@ export function AgentsRoute() {
               <li key={memory.id} className="flex flex-wrap items-center gap-2 text-xs">
                 <Badge tone="outline">{memory.kind}</Badge>
                 <span className="font-medium">{memory.title}</span>
-                <span className="truncate text-[var(--color-muted-foreground)]">{memory.content}</span>
+                <span className="truncate text-[var(--color-muted-foreground)]">
+                  {memory.content}
+                </span>
                 <Badge tone={memory.confirmedByUser ? 'success' : 'warning'}>
                   {memory.confirmedByUser ? 'bestätigt' : 'unbestätigt'}
                 </Badge>

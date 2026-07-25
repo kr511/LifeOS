@@ -40,7 +40,15 @@ export type FinancialTransaction = z.infer<typeof FinancialTransactionSchema>;
 /* MediaActivity                                                               */
 /* -------------------------------------------------------------------------- */
 
-export const MediaKind = z.enum(['track', 'album', 'playlist', 'video', 'series', 'movie', 'podcast']);
+export const MediaKind = z.enum([
+  'track',
+  'album',
+  'playlist',
+  'video',
+  'series',
+  'movie',
+  'podcast',
+]);
 export type MediaKind = z.infer<typeof MediaKind>;
 
 export const MediaActivitySchema = z.object({

@@ -84,7 +84,9 @@ export function estimateCostUsd(
   completionTokens: number,
 ): number {
   const pricing = MODEL_PRICING[model] ?? MODEL_PRICING['gpt-4o-mini']!;
-  return (promptTokens / 1_000_000) * pricing.input + (completionTokens / 1_000_000) * pricing.output;
+  return (
+    (promptTokens / 1_000_000) * pricing.input + (completionTokens / 1_000_000) * pricing.output
+  );
 }
 
 export interface BudgetCheck {
@@ -148,7 +150,9 @@ export class OpenAiProvider implements AiProvider {
     }
 
     const maxTokens = request.maxTokens ?? 1200;
-    const promptTokens = Math.ceil((request.prompt.length + (request.systemPrompt?.length ?? 0)) / 4);
+    const promptTokens = Math.ceil(
+      (request.prompt.length + (request.systemPrompt?.length ?? 0)) / 4,
+    );
     const budget = checkBudget(this.options.settings, promptTokens, maxTokens);
     if (!budget.allowed) {
       return { status: 'refused', text: null, message: budget.message };
@@ -241,21 +245,30 @@ export class LocalModelProvider implements AiProvider {
       return { status: 'refused', text: null, message: 'Kein lokaler Endpunkt konfiguriert.' };
     }
     try {
-      const response = await this.fetchImpl(`${this.endpoint.replace(/\/$/, '')}/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: this.model,
-          messages: [
-            ...(request.systemPrompt ? [{ role: 'system', content: request.systemPrompt }] : []),
-            { role: 'user', content: request.prompt },
-          ],
-        }),
-      });
+      const response = await this.fetchImpl(
+        `${this.endpoint.replace(/\/$/, '')}/chat/completions`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: this.model,
+            messages: [
+              ...(request.systemPrompt ? [{ role: 'system', content: request.systemPrompt }] : []),
+              { role: 'user', content: request.prompt },
+            ],
+          }),
+        },
+      );
       if (!response.ok) {
-        return { status: 'failed', text: null, message: `Lokales Modell antwortete mit ${response.status}.` };
+        return {
+          status: 'failed',
+          text: null,
+          message: `Lokales Modell antwortete mit ${response.status}.`,
+        };
       }
-      const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const payload = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
       const text = payload.choices?.[0]?.message?.content ?? null;
       return {
         status: text ? 'completed' : 'failed',
@@ -266,7 +279,8 @@ export class LocalModelProvider implements AiProvider {
       return {
         status: 'failed',
         text: null,
-        message: error instanceof Error ? error.message : 'Verbindung zum lokalen Modell fehlgeschlagen.',
+        message:
+          error instanceof Error ? error.message : 'Verbindung zum lokalen Modell fehlgeschlagen.',
       };
     }
   }
@@ -274,7 +288,11 @@ export class LocalModelProvider implements AiProvider {
 
 export function createProvider(
   settings: AiSettings,
-  options: { apiKey?: string | null; fetchImpl?: typeof globalThis.fetch; onSpend?: (usd: number) => void } = {},
+  options: {
+    apiKey?: string | null;
+    fetchImpl?: typeof globalThis.fetch;
+    onSpend?: (usd: number) => void;
+  } = {},
 ): AiProvider {
   switch (settings.mode) {
     case 'openai-api':

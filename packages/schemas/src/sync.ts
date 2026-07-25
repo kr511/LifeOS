@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  BaseRecordFields,
-  ConnectorIdSchema,
-  IsoDateTime,
-  MetadataSchema,
-} from './common.js';
+import { BaseRecordFields, ConnectorIdSchema, IsoDateTime, MetadataSchema } from './common.js';
 
 /* -------------------------------------------------------------------------- */
 /* SyncCursor                                                                  */
@@ -31,7 +26,14 @@ export type SyncCursor = z.infer<typeof SyncCursorSchema>;
 /* SyncJob                                                                     */
 /* -------------------------------------------------------------------------- */
 
-export const SyncJobStatus = z.enum(['queued', 'running', 'success', 'partial', 'failed', 'cancelled']);
+export const SyncJobStatus = z.enum([
+  'queued',
+  'running',
+  'success',
+  'partial',
+  'failed',
+  'cancelled',
+]);
 export type SyncJobStatus = z.infer<typeof SyncJobStatus>;
 
 export const SyncJobSchema = z.object({
@@ -78,7 +80,9 @@ export const OutboxEntrySchema = z.object({
   attempts: z.number().int().nonnegative().default(0),
   nextAttemptAt: IsoDateTime.nullable().default(null),
   lastError: z.string().nullable().default(null),
-  status: z.enum(['pending', 'awaiting-confirmation', 'sending', 'sent', 'failed']).default('pending'),
+  status: z
+    .enum(['pending', 'awaiting-confirmation', 'sending', 'sent', 'failed'])
+    .default('pending'),
   /** Version of the record when the change was queued — used to spot conflicts. */
   baseUpdatedAt: IsoDateTime.nullable().default(null),
 });

@@ -85,7 +85,9 @@ export async function buildAgentContext(
       lines: [
         ...agenda.events
           .slice(0, maxItems)
-          .map((event) => `- ${formatTime(event.startsAt)}–${formatTime(event.endsAt)} ${event.title}`),
+          .map(
+            (event) => `- ${formatTime(event.startsAt)}–${formatTime(event.endsAt)} ${event.title}`,
+          ),
         agenda.freeSlots.length > 0
           ? `Freie Fenster: ${agenda.freeSlots
               .map((slot) => `${formatTime(slot.startsAt)}–${formatTime(slot.endsAt)}`)
@@ -105,13 +107,22 @@ export async function buildAgentContext(
       scope: 'projects',
       title: 'Aktive Projekte',
       recordCount: projects.length,
-      lines: projects.map((project) => `- ${project.name}${project.targetDate ? ` (bis ${project.targetDate})` : ''}`),
+      lines: projects.map(
+        (project) => `- ${project.name}${project.targetDate ? ` (bis ${project.targetDate})` : ''}`,
+      ),
     });
   }
 
   if (has('metrics') || has('health')) {
     const metrics = await store.list('metrics', { limit: 3000 });
-    const wanted = ['calories', 'protein-grams', 'steps', 'sleep-minutes', 'body-weight-kg', 'coding-minutes'] as const;
+    const wanted = [
+      'calories',
+      'protein-grams',
+      'steps',
+      'sleep-minutes',
+      'body-weight-kg',
+      'coding-minutes',
+    ] as const;
     const lines = wanted
       .map((metricType) => {
         const value = dailyValue(metrics, metricType, date);
@@ -119,7 +130,12 @@ export async function buildAgentContext(
       })
       .filter((line): line is string => line !== null);
     if (lines.length > 0) {
-      sections.push({ scope: 'metrics', title: 'Kennzahlen heute', recordCount: metrics.length, lines });
+      sections.push({
+        scope: 'metrics',
+        title: 'Kennzahlen heute',
+        recordCount: metrics.length,
+        lines,
+      });
     } else {
       skipped.push({ scope: 'metrics', reason: 'keine Werte für heute erfasst' });
     }
@@ -136,7 +152,9 @@ export async function buildAgentContext(
       scope: 'habits',
       title: 'Gewohnheiten',
       recordCount: habits.length,
-      lines: habits.map((habit) => `- ${habit.name}: ${doneToday.has(habit.id) ? 'heute erledigt' : 'offen'}`),
+      lines: habits.map(
+        (habit) => `- ${habit.name}: ${doneToday.has(habit.id) ? 'heute erledigt' : 'offen'}`,
+      ),
     });
   }
 
@@ -165,7 +183,9 @@ export async function buildAgentContext(
       scope: 'development',
       title: 'Entwicklung',
       recordCount: activity.length,
-      lines: activity.map((item) => `- [${item.kind}/${item.conclusion}] ${item.repository}: ${item.title}`),
+      lines: activity.map(
+        (item) => `- [${item.kind}/${item.conclusion}] ${item.repository}: ${item.title}`,
+      ),
     });
   }
 
@@ -178,7 +198,9 @@ export async function buildAgentContext(
       scope: 'documents',
       title: 'Zuletzt geänderte Notizen',
       recordCount: documents.length,
-      lines: documents.map((document) => `- ${document.path}: ${document.excerpt?.slice(0, 120) ?? ''}`),
+      lines: documents.map(
+        (document) => `- ${document.path}: ${document.excerpt?.slice(0, 120) ?? ''}`,
+      ),
     });
   }
 
@@ -256,9 +278,7 @@ export async function buildAgentContext(
 }
 
 export function renderContext(sections: ContextSection[]): string {
-  return sections
-    .map((section) => `## ${section.title}\n${section.lines.join('\n')}`)
-    .join('\n\n');
+  return sections.map((section) => `## ${section.title}\n${section.lines.join('\n')}`).join('\n\n');
 }
 
 /**
@@ -282,7 +302,8 @@ export function buildPrompt(
     renderContext(context.sections) || '_(keine Daten verfügbar)_',
     '',
     '# Aufgabe',
-    question.trim() || 'Fasse den aktuellen Stand zusammen und nenne die drei wichtigsten nächsten Schritte.',
+    question.trim() ||
+      'Fasse den aktuellen Stand zusammen und nenne die drei wichtigsten nächsten Schritte.',
     '',
     '# Regeln',
     '- Nutze ausschließlich die oben genannten Daten.',

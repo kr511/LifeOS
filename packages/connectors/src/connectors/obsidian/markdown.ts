@@ -115,10 +115,24 @@ export function extractWikilinks(body: string): WikiLink[] {
 }
 
 const ATTACHMENT_EXTENSIONS = new Set([
-  'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'svg',
+  'bmp',
+  'avif',
   'pdf',
-  'mp3', 'wav', 'm4a', 'ogg', 'flac',
-  'mp4', 'webm', 'mov', 'mkv',
+  'mp3',
+  'wav',
+  'm4a',
+  'ogg',
+  'flac',
+  'mp4',
+  'webm',
+  'mov',
+  'mkv',
 ]);
 
 /** Embedded binaries, from both wiki-embeds and standard markdown images. */
@@ -201,9 +215,10 @@ export function parseMarkdown(source: string, path: string): ParsedMarkdown {
   return {
     frontmatter,
     body,
-    title: typeof frontmatterTitle === 'string' && frontmatterTitle
-      ? frontmatterTitle
-      : extractTitle(body, path),
+    title:
+      typeof frontmatterTitle === 'string' && frontmatterTitle
+        ? frontmatterTitle
+        : extractTitle(body, path),
     tags: extractTags(body, frontmatter),
     links: extractWikilinks(body),
     attachments: extractAttachments(body),

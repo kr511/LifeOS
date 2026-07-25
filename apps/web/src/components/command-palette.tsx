@@ -114,7 +114,8 @@ export function CommandPalette({
                   onSelect={() => {
                     const action = result.actions[0];
                     if (action?.kind === 'navigate') navigate(action.target);
-                    else if (action?.kind === 'open-external') void platform.openExternal(action.target);
+                    else if (action?.kind === 'open-external')
+                      void platform.openExternal(action.target);
                     close();
                   }}
                   className="flex cursor-pointer flex-col gap-0.5 rounded-xl px-3 py-2 data-[selected=true]:bg-[var(--color-muted)]"

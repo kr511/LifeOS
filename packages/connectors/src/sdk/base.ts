@@ -137,9 +137,7 @@ export abstract class BaseConnector implements Connector {
       accountId: account?.id ?? null,
       status: account?.status ?? 'disconnected',
       reachable: false,
-      message: account
-        ? account.lastErrorMessage ?? 'Verbunden'
-        : 'Nicht verbunden',
+      message: account ? (account.lastErrorMessage ?? 'Verbunden') : 'Nicht verbunden',
       checkedAt: nowIso(),
       lastSyncedAt: account?.lastSyncedAt ?? null,
       itemsLastSync: null,
@@ -236,10 +234,11 @@ export abstract class BaseConnector implements Connector {
 
   protected requireDesktop(context: ConnectorContext): void {
     if (!context.platform.capabilities.filesystem) {
-      throw new ConnectorError(
-        `${this.name} benötigt die Desktop-App (Dateisystemzugriff).`,
-        { connectorId: this.id, kind: 'not-supported', retryable: false },
-      );
+      throw new ConnectorError(`${this.name} benötigt die Desktop-App (Dateisystemzugriff).`, {
+        connectorId: this.id,
+        kind: 'not-supported',
+        retryable: false,
+      });
     }
   }
 }

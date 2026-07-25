@@ -259,10 +259,7 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
     () => (store ? new Repository(store) : new Repository(new MemoryStore())),
     [store],
   );
-  const audit = React.useMemo(
-    () => new AuditLogger(store ?? new MemoryStore()),
-    [store],
-  );
+  const audit = React.useMemo(() => new AuditLogger(store ?? new MemoryStore()), [store]);
   const confirmations = React.useMemo(
     () => new ConfirmationQueue(store ?? new MemoryStore()),
     [store],

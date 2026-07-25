@@ -10,7 +10,12 @@ import { BaseRecordFields, IsoDateTime, MetadataSchema, PrivacyScope } from './c
  * device or mutates a source runs without an explicit confirmation record.
  */
 
-export const AgentPermissionLevel = z.enum(['read', 'suggest', 'draft', 'execute-with-confirmation']);
+export const AgentPermissionLevel = z.enum([
+  'read',
+  'suggest',
+  'draft',
+  'execute-with-confirmation',
+]);
 export type AgentPermissionLevel = z.infer<typeof AgentPermissionLevel>;
 
 export const PERMISSION_RANK: Record<AgentPermissionLevel, number> = {
@@ -147,7 +152,9 @@ export const AgentRunSchema = z.object({
   agentId: AgentIdSchema,
   prompt: z.string(),
   /** Which mode produced the answer — free clipboard mode needs no key. */
-  mode: z.enum(['manual-clipboard', 'openai-api', 'local-model', 'rules']).default('manual-clipboard'),
+  mode: z
+    .enum(['manual-clipboard', 'openai-api', 'local-model', 'rules'])
+    .default('manual-clipboard'),
   contextSummary: z.array(z.string()).default([]),
   response: z.string().nullable().default(null),
   status: z.enum(['drafted', 'awaiting-user', 'completed', 'failed']).default('drafted'),

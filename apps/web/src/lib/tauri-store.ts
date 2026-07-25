@@ -1,4 +1,10 @@
-import { sortRows, type CollectionName, type Collections, type LifeOsStore, type ListOptions } from '@lifeos/core';
+import {
+  sortRows,
+  type CollectionName,
+  type Collections,
+  type LifeOsStore,
+  type ListOptions,
+} from '@lifeos/core';
 
 /**
  * SQLite-backed store for the desktop app.
@@ -13,11 +19,15 @@ import { sortRows, type CollectionName, type Collections, type LifeOsStore, type
  */
 export class TauriSqliteStore implements LifeOsStore {
   readonly kind = 'sqlite' as const;
-  private invoke: (<T>(command: string, args?: Record<string, unknown>) => Promise<T>) | null = null;
+  private invoke: (<T>(command: string, args?: Record<string, unknown>) => Promise<T>) | null =
+    null;
 
   async init(): Promise<void> {
     const module = await import('@tauri-apps/api/core');
-    this.invoke = module.invoke as <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
+    this.invoke = module.invoke as <T>(
+      command: string,
+      args?: Record<string, unknown>,
+    ) => Promise<T>;
     await this.call('store_init');
   }
 

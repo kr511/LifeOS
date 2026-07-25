@@ -5,7 +5,10 @@ const LOCALE = 'de-DE';
 export function formatDate(value: string | Date, options?: Intl.DateTimeFormatOptions): string {
   const date = typeof value === 'string' ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString(LOCALE, options ?? { day: '2-digit', month: 'short', year: 'numeric' });
+  return date.toLocaleDateString(
+    LOCALE,
+    options ?? { day: '2-digit', month: 'short', year: 'numeric' },
+  );
 }
 
 export function formatTime(value: string | Date): string {
@@ -92,7 +95,8 @@ export function splitHighlights(
   const parts: Array<{ text: string; highlighted: boolean }> = [];
   let cursor = 0;
   for (const span of [...spans].sort((a, b) => a.start - b.start)) {
-    if (span.start > cursor) parts.push({ text: text.slice(cursor, span.start), highlighted: false });
+    if (span.start > cursor)
+      parts.push({ text: text.slice(cursor, span.start), highlighted: false });
     parts.push({ text: text.slice(span.start, span.end), highlighted: true });
     cursor = span.end;
   }

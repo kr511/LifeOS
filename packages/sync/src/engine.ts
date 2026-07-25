@@ -133,7 +133,10 @@ export class SyncEngine {
       const rule = this.ruleFor(entity);
 
       if (!table || rule.locked || !rule.cloudSyncEnabled) {
-        await this.outbox.markFailed(entry.id, `Entität "${entry.entity}" darf nicht synchronisiert werden`);
+        await this.outbox.markFailed(
+          entry.id,
+          `Entität "${entry.entity}" darf nicht synchronisiert werden`,
+        );
         report.skipped.push({ entity: entry.entity, reason: 'Regel verbietet Cloud-Sync' });
         continue;
       }
@@ -163,7 +166,8 @@ export class SyncEngine {
       const table = TABLE_NAMES[entity];
       if (!table) continue;
       const rule = this.ruleFor(entity);
-      const since = (await this.store.getMeta<string>(`sync:since:${entity}`)) ?? '1970-01-01T00:00:00.000Z';
+      const since =
+        (await this.store.getMeta<string>(`sync:since:${entity}`)) ?? '1970-01-01T00:00:00.000Z';
 
       try {
         const { data, error } = await supabase

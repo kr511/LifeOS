@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>LifeOS — Berechtigungen</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="options">
+    <h1>LifeOS Connector</h1>
+    <p class="muted">
+      Diese Erweiterung erfasst nichts, bevor du die jeweilige Berechtigung hier aktivierst. Alle
+      Daten gehen ausschließlich an eine LifeOS-Instanz auf diesem Gerät.
+    </p>
+
+    <section>
+      <h2>Berechtigungen</h2>
+      <div id="capabilities"></div>
+    </section>
+
+    <section>
+      <h2>Verbindung</h2>
+      <label for="endpoint">LifeOS-Adresse (nur localhost)</label>
+      <input id="endpoint" type="url" placeholder="http://127.0.0.1:5173" />
+
+      <label class="row">
+        <input id="auto-history" type="checkbox" />
+        <div>
+          <strong>Verlauf automatisch erfassen</strong>
+          <p>
+            Standardmäßig aus. Wenn aktiviert, wird jede besuchte Seite an deine lokale
+            LifeOS-Instanz gemeldet — sie verlässt dieses Gerät nicht.
+          </p>
+        </div>
+      </label>
+
+      <label for="blocklist">Sperrliste (eine Domain pro Zeile)</label>
+      <textarea id="blocklist" rows="4"></textarea>
+
+      <div class="actions">
+        <button id="save" type="button" class="primary">Speichern</button>
+        <button id="import-bookmarks" type="button">Lesezeichen importieren</button>
+        <button id="flush" type="button">Warteschlange senden</button>
+      </div>
+      <p id="status" class="muted" role="status"></p>
+    </section>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

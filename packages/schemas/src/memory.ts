@@ -1,11 +1,5 @@
 import { z } from 'zod';
-import {
-  BaseRecordFields,
-  IsoDateTime,
-  MetadataSchema,
-  PrivacyScope,
-  TagList,
-} from './common.js';
+import { BaseRecordFields, IsoDateTime, MetadataSchema, PrivacyScope, TagList } from './common.js';
 
 /**
  * Memory — a durable fact LifeOS agents may recall.

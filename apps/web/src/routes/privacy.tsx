@@ -69,14 +69,20 @@ export function PrivacyRoute() {
       link.download = `lifeos-export-${new Date().toISOString().slice(0, 10)}${redact ? '-redigiert' : ''}.json`;
       link.click();
       URL.revokeObjectURL(url);
-      setMessage(`Export erstellt: ${Object.values(bundle.counts).reduce((a, b) => a + b, 0)} Datensätze.`);
+      setMessage(
+        `Export erstellt: ${Object.values(bundle.counts).reduce((a, b) => a + b, 0)} Datensätze.`,
+      );
     } finally {
       setBusy(false);
     }
   };
 
   const deleteEverything = async () => {
-    if (!window.confirm('Wirklich ALLE lokalen Daten löschen? Das kann nicht rückgängig gemacht werden.')) {
+    if (
+      !window.confirm(
+        'Wirklich ALLE lokalen Daten löschen? Das kann nicht rückgängig gemacht werden.',
+      )
+    ) {
       return;
     }
     setBusy(true);
@@ -136,7 +142,9 @@ export function PrivacyRoute() {
           <Switch
             checked={settings.privacy.confirmSensitiveSync}
             onCheckedChange={(checked) =>
-              void updateSettings({ privacy: { ...settings.privacy, confirmSensitiveSync: checked } })
+              void updateSettings({
+                privacy: { ...settings.privacy, confirmSensitiveSync: checked },
+              })
             }
           />
         </label>
@@ -163,8 +171,8 @@ export function PrivacyRoute() {
           Dauerhaft nur lokal ({locked.length})
         </h2>
         <p className="mb-3 text-[11px] text-[var(--color-muted-foreground)]">
-          Diese Datentypen können nicht synchronisiert werden — unabhängig von jeder Einstellung. Für
-          sie existiert in der Cloud-Datenbank nicht einmal eine Tabelle.
+          Diese Datentypen können nicht synchronisiert werden — unabhängig von jeder Einstellung.
+          Für sie existiert in der Cloud-Datenbank nicht einmal eine Tabelle.
         </p>
         <ul className="grid gap-1.5 sm:grid-cols-2">
           {locked.map((name) => (
@@ -248,7 +256,12 @@ export function PrivacyRoute() {
             <Download />
             Redigierter Export
           </Button>
-          <Button variant="danger" size="sm" disabled={busy} onClick={() => void deleteEverything()}>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={busy}
+            onClick={() => void deleteEverything()}
+          >
             <Trash2 />
             Alle lokalen Daten löschen
           </Button>
@@ -283,7 +296,9 @@ export function PrivacyRoute() {
                 />
                 <span className="font-medium">{entry.actor}</span>
                 <Badge tone="outline">{entry.action}</Badge>
-                <span className="truncate text-[var(--color-muted-foreground)]">{entry.summary}</span>
+                <span className="truncate text-[var(--color-muted-foreground)]">
+                  {entry.summary}
+                </span>
                 {entry.requiredConfirmation ? (
                   <Badge tone={entry.confirmedByUser ? 'success' : 'warning'}>
                     {entry.confirmedByUser ? 'bestätigt' : 'nicht bestätigt'}

@@ -1,5 +1,10 @@
 import type { WidgetConfig, WidgetId } from '@lifeos/schemas';
-import { moveWidget, reconcileWidgetLayout, setWidgetSize, setWidgetVisibility } from '@lifeos/core';
+import {
+  moveWidget,
+  reconcileWidgetLayout,
+  setWidgetSize,
+  setWidgetVisibility,
+} from '@lifeos/core';
 import { Badge, Button, GlassPanel } from '@lifeos/ui';
 import { LayoutGrid, RotateCcw, Sparkles } from 'lucide-react';
 import * as React from 'react';

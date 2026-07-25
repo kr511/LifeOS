@@ -294,13 +294,24 @@ function TaskRow({
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className={cn('truncate text-sm', done && 'text-[var(--color-muted-foreground)] line-through')}>
+          <p
+            className={cn(
+              'truncate text-sm',
+              done && 'text-[var(--color-muted-foreground)] line-through',
+            )}
+          >
             {task.title}
           </p>
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--color-muted-foreground)]">
-            {task.priority !== 'none' ? <Badge tone={PRIORITY_TONE[task.priority]}>{task.priority}</Badge> : null}
+            {task.priority !== 'none' ? (
+              <Badge tone={PRIORITY_TONE[task.priority]}>{task.priority}</Badge>
+            ) : null}
             {projectName ? <span>· {projectName}</span> : null}
-            {task.dueAt ? <span>· fällig {formatDate(task.dueAt)} ({formatRelative(task.dueAt)})</span> : null}
+            {task.dueAt ? (
+              <span>
+                · fällig {formatDate(task.dueAt)} ({formatRelative(task.dueAt)})
+              </span>
+            ) : null}
             {task.originEntity ? <span>· aus {task.originEntity}</span> : null}
           </div>
         </div>

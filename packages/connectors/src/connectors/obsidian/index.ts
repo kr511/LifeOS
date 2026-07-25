@@ -6,9 +6,7 @@ import type {
   Memory,
 } from '@lifeos/schemas';
 import { documentToEvent, hashPayload, nowIso, toDayKey } from '@lifeos/core';
-import {
-  BaseConnector,
-} from '../../sdk/base.js';
+import { BaseConnector } from '../../sdk/base.js';
 import {
   ConnectorError,
   type ConnectInput,
@@ -124,15 +122,13 @@ export interface ObsidianSettings {
 export class ObsidianConnector extends BaseConnector {
   readonly manifest = OBSIDIAN_MANIFEST;
 
-  override async connect(
-    context: ConnectorContext,
-    input: ConnectInput,
-  ): Promise<ConnectResult> {
+  override async connect(context: ConnectorContext, input: ConnectInput): Promise<ConnectResult> {
     this.requireDesktop(context);
 
     let path: string | null = null;
     if (input.kind === 'directory') path = input.path;
-    else if (input.kind === 'oauth-start') path = await context.platform.pickDirectory('Obsidian-Vault auswählen');
+    else if (input.kind === 'oauth-start')
+      path = await context.platform.pickDirectory('Obsidian-Vault auswählen');
 
     if (!path) return { kind: 'failed', message: 'Kein Vault-Ordner ausgewählt.' };
 
@@ -196,7 +192,11 @@ export class ObsidianConnector extends BaseConnector {
     let scan;
     try {
       scan = await context.platform.indexDirectory(vaultPath, {
-        ignoredGlobs: this.settingArray(context, 'ignoredGlobs', ['.obsidian/**', '.trash/**', '.git/**']),
+        ignoredGlobs: this.settingArray(context, 'ignoredGlobs', [
+          '.obsidian/**',
+          '.trash/**',
+          '.git/**',
+        ]),
       });
     } catch (error) {
       await this.recordFailure(context, error);
@@ -297,7 +297,11 @@ export class ObsidianConnector extends BaseConnector {
 
     switch (action.type) {
       case 'create-daily-note':
-        return this.createDailyNote(context, vaultPath, action.payload as { date?: string; contents: string });
+        return this.createDailyNote(
+          context,
+          vaultPath,
+          action.payload as { date?: string; contents: string },
+        );
       case 'write-note':
         return this.writeNote(context, vaultPath, action.payload as WriteNotePayload);
       case 'save-memory':
@@ -340,7 +344,9 @@ export class ObsidianConnector extends BaseConnector {
 
     return {
       ok: result.written,
-      message: result.written ? `Daily Note erstellt: ${relativePath}` : 'Datei konnte nicht geschrieben werden.',
+      message: result.written
+        ? `Daily Note erstellt: ${relativePath}`
+        : 'Datei konnte nicht geschrieben werden.',
       externalId: relativePath,
     };
   }
@@ -428,10 +434,14 @@ export class ObsidianConnector extends BaseConnector {
     const relativePath = `${folder}/${fileName}`;
     const contents = renderMemoryMarkdown(memory);
 
-    const result = await context.platform.writeTextFile(joinPath(vaultPath, relativePath), contents, {
-      overwrite: true,
-      createDirectories: true,
-    });
+    const result = await context.platform.writeTextFile(
+      joinPath(vaultPath, relativePath),
+      contents,
+      {
+        overwrite: true,
+        createDirectories: true,
+      },
+    );
 
     await context.store.put('memories', {
       ...memory,
@@ -452,7 +462,11 @@ export class ObsidianConnector extends BaseConnector {
       outcome: result.written ? 'success' : 'failed',
     });
 
-    return { ok: result.written, message: `Erinnerung gespeichert: ${relativePath}`, externalId: relativePath };
+    return {
+      ok: result.written,
+      message: `Erinnerung gespeichert: ${relativePath}`,
+      externalId: relativePath,
+    };
   }
 
   /** Parse a single note read at runtime (preview, merge, memory rewrite). */
@@ -463,11 +477,20 @@ export class ObsidianConnector extends BaseConnector {
     return parseMarkdown(input.contents, input.path);
   }
 
-  private toDocument(file: IndexedFile): Omit<
+  private toDocument(
+    file: IndexedFile,
+  ): Omit<
     DocumentIndex,
-    | 'id' | 'userId' | 'createdAt' | 'updatedAt'
-    | 'source' | 'sourceAccountId' | 'externalId'
-    | 'importedAt' | 'lastSyncedAt' | 'rawPayloadHash'
+    | 'id'
+    | 'userId'
+    | 'createdAt'
+    | 'updatedAt'
+    | 'source'
+    | 'sourceAccountId'
+    | 'externalId'
+    | 'importedAt'
+    | 'lastSyncedAt'
+    | 'rawPayloadHash'
   > {
     const isBinary = file.kind !== 'markdown' && file.kind !== 'text' && file.kind !== 'code';
     return {
@@ -528,7 +551,7 @@ export function slugify(value: string): string {
   return (
     value
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^\p{L}\p{N}]+/gu, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 80) || 'notiz'

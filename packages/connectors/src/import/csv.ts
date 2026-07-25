@@ -48,7 +48,7 @@ function countOutsideQuotes(line: string, delimiter: string): number {
 
 /** RFC 4180 style parser: quoted fields, escaped quotes, embedded newlines. */
 export function parseCsv(input: string, delimiter?: string): ParsedCsv {
-  const text = input.replace(/^﻿/, ''); // strip BOM from Excel exports
+  const text = input.replace(/^\uFEFF/, ''); // strip BOM from Excel exports
   const sep = delimiter ?? detectDelimiter(text);
 
   const records: string[][] = [];
@@ -98,7 +98,10 @@ export function parseCsv(input: string, delimiter?: string): ParsedCsv {
   records.forEach((values, index) => {
     if (values.every((value) => value.trim() === '')) return;
     if (values.length < headers.length / 2) {
-      skipped.push({ line: index + 2, reason: `Nur ${values.length} von ${headers.length} Spalten` });
+      skipped.push({
+        line: index + 2,
+        reason: `Nur ${values.length} von ${headers.length} Spalten`,
+      });
       return;
     }
     const row: Record<string, string> = {};
@@ -151,7 +154,7 @@ function normalizeHeader(value: string): string {
   return value
     .toLocaleLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
 }
 
@@ -170,7 +173,11 @@ export function validateMapping(
   return { valid: missing.length === 0, missing };
 }
 
-export function readMapped(row: Record<string, string>, mapping: ColumnMapping, key: string): string {
+export function readMapped(
+  row: Record<string, string>,
+  mapping: ColumnMapping,
+  key: string,
+): string {
   const column = mapping[key];
   return column ? (row[column] ?? '') : '';
 }
@@ -218,7 +225,9 @@ export function parseFlexibleDate(value: string, timeValue?: string): string | n
   if (!value) return null;
   const raw = timeValue ? `${value} ${timeValue}` : value;
 
-  const dmy = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(raw);
+  const dmy = /^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(
+    raw,
+  );
   if (dmy) {
     const [, day, month, yearRaw, hour = '0', minute = '0', second = '0'] = dmy;
     const year = Number(yearRaw) < 100 ? 2000 + Number(yearRaw) : Number(yearRaw);

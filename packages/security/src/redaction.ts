@@ -30,7 +30,8 @@ export function redactString(value: string): string {
 export function redactObject<T>(value: T, depth = 0): T {
   if (depth > 8) return '[max-depth]' as unknown as T;
   if (typeof value === 'string') return redactString(value) as unknown as T;
-  if (Array.isArray(value)) return value.map((item) => redactObject(item, depth + 1)) as unknown as T;
+  if (Array.isArray(value))
+    return value.map((item) => redactObject(item, depth + 1)) as unknown as T;
   if (value && typeof value === 'object') {
     const output: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {

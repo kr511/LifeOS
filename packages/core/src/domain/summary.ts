@@ -141,7 +141,10 @@ function buildHeadline(input: {
  * Written into `LifeOS/Daily/<date>.md`. Existing notes are never overwritten
  * without confirmation — the connector diffs first and asks.
  */
-export function renderDailyNote(summary: DailySummary, agenda?: { title: string; time: string }[]): string {
+export function renderDailyNote(
+  summary: DailySummary,
+  agenda?: { title: string; time: string }[],
+): string {
   const lines: string[] = [
     '---',
     `date: ${summary.date}`,

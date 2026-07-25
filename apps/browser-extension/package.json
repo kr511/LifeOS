@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "node scripts/generate-icons.mjs && vite build",
     "dev": "vite build --watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@lifeos/schemas": "workspace:*",

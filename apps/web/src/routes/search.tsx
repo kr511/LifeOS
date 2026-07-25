@@ -192,8 +192,10 @@ export function SearchRoute() {
                           className={cn('h-7 px-2 text-[11px]')}
                           onClick={() => {
                             if (action.kind === 'navigate') navigate(action.target);
-                            else if (action.kind === 'open-external') void platform.openExternal(action.target);
-                            else if (action.kind === 'open-local-file') void platform.openPath(action.target);
+                            else if (action.kind === 'open-external')
+                              void platform.openExternal(action.target);
+                            else if (action.kind === 'open-local-file')
+                              void platform.openPath(action.target);
                           }}
                         >
                           {action.kind === 'open-external' ? <ExternalLink /> : null}

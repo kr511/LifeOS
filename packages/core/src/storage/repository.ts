@@ -1,7 +1,12 @@
 import type { RawPayload } from '@lifeos/schemas';
 import { dedupeKey, hashPayload } from '../util/hash.js';
 import { createId, deterministicId, nowIso } from '../util/id.js';
-import type { CollectionName, Collections, LifeOsStore } from './types.js';
+import {
+  COLLECTION_NAMES,
+  type CollectionName,
+  type Collections,
+  type LifeOsStore,
+} from './types.js';
 
 export const LOCAL_USER_ID = 'local';
 
@@ -101,8 +106,7 @@ export class Repository {
     const timestamp = nowIso();
 
     const existing = (await this.store.get(collection, id)) as
-      | (Collections[K] & { rawPayloadHash?: string | null; createdAt?: string })
-      | null;
+      (Collections[K] & { rawPayloadHash?: string | null; createdAt?: string }) | null;
 
     if (existing && payloadHash !== null && existing.rawPayloadHash === payloadHash) {
       // Upstream object is byte-identical to what we already hold. Touch the
@@ -120,7 +124,9 @@ export class Repository {
       source,
       sourceAccountId: input.sourceAccountId ?? null,
       externalId,
-      importedAt: existing?.createdAt ? (existing as { importedAt?: string }).importedAt ?? timestamp : timestamp,
+      importedAt: existing?.createdAt
+        ? ((existing as { importedAt?: string }).importedAt ?? timestamp)
+        : timestamp,
       lastSyncedAt: timestamp,
       rawPayloadHash: payloadHash,
       createdAt: existing?.createdAt ?? timestamp,
@@ -180,26 +186,18 @@ export class Repository {
     return this.store.get(collection, deterministicId(collection, `${source}:${externalId}`));
   }
 
-  /** Remove every record a connector produced. Used by "disconnect & delete". */
+  /**
+   * Remove every record a connector produced. Used by "disconnect & delete".
+   *
+   * Sweeps *every* collection rather than a hand-maintained list — a domain
+   * added later would otherwise silently survive a deletion the user asked
+   * for. `connectorAccounts` is excluded on purpose: the caller owns the
+   * account's lifecycle and needs the row to record the disconnection.
+   */
   async purgeSource(source: string): Promise<Record<string, number>> {
     const removed: Record<string, number> = {};
-    const collections: CollectionName[] = [
-      'events',
-      'metrics',
-      'documents',
-      'calendarEvents',
-      'emails',
-      'messages',
-      'transactions',
-      'media',
-      'games',
-      'development',
-      'browser',
-      'rawPayloads',
-      'syncCursors',
-      'syncJobs',
-    ];
-    for (const collection of collections) {
+    for (const collection of COLLECTION_NAMES) {
+      if (collection === 'connectorAccounts') continue;
       const count = await this.store.deleteWhere(collection, (record) => {
         const value = record as { source?: string; connectorId?: string };
         return value.source === source || value.connectorId === source;

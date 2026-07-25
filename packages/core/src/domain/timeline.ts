@@ -19,15 +19,22 @@ export interface TimelineGroup {
 export function filterEvents(events: Event[], query: Partial<EventQuery> = {}): Event[] {
   const search = query.search?.trim().toLocaleLowerCase();
   return events.filter((event) => {
-    if (!isWithin(event.occurredAt, { ...(query.from ? { from: query.from } : {}), ...(query.to ? { to: query.to } : {}) })) {
+    if (
+      !isWithin(event.occurredAt, {
+        ...(query.from ? { from: query.from } : {}),
+        ...(query.to ? { to: query.to } : {}),
+      })
+    ) {
       return false;
     }
     if (query.sources?.length && !query.sources.includes(event.source)) return false;
     if (query.eventTypes?.length && !query.eventTypes.includes(event.eventType)) return false;
-    if (query.privacyScopes?.length && !query.privacyScopes.includes(event.privacyScope)) return false;
+    if (query.privacyScopes?.length && !query.privacyScopes.includes(event.privacyScope))
+      return false;
     if (query.tags?.length && !query.tags.some((tag) => event.tags.includes(tag))) return false;
     if (search) {
-      const haystack = `${event.title} ${event.description ?? ''} ${event.tags.join(' ')}`.toLocaleLowerCase();
+      const haystack =
+        `${event.title} ${event.description ?? ''} ${event.tags.join(' ')}`.toLocaleLowerCase();
       if (!haystack.includes(search)) return false;
     }
     return true;
@@ -36,9 +43,7 @@ export function filterEvents(events: Event[], query: Partial<EventQuery> = {}): 
 
 export function sortEvents(events: Event[], direction: 'asc' | 'desc' = 'desc'): Event[] {
   const factor = direction === 'desc' ? -1 : 1;
-  return [...events].sort(
-    (a, b) => (Date.parse(a.occurredAt) - Date.parse(b.occurredAt)) * factor,
-  );
+  return [...events].sort((a, b) => (Date.parse(a.occurredAt) - Date.parse(b.occurredAt)) * factor);
 }
 
 export function groupByDay(events: Event[], locale = 'de-DE'): TimelineGroup[] {

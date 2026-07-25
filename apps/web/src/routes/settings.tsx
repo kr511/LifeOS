@@ -6,8 +6,16 @@ import { configurationStatus } from '../lib/env.js';
 import { useLifeOs } from '../lib/lifeos.js';
 
 export function SettingsRoute() {
-  const { settings, updateSettings, store, isDesktop, enableDemoMode, disableDemoMode, runSync, cloudAvailable } =
-    useLifeOs();
+  const {
+    settings,
+    updateSettings,
+    store,
+    isDesktop,
+    enableDemoMode,
+    disableDemoMode,
+    runSync,
+    cloudAvailable,
+  } = useLifeOs();
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const config = React.useMemo(() => configurationStatus(), []);
@@ -48,7 +56,9 @@ export function SettingsRoute() {
             <Select
               id="weekstart"
               value={String(settings.weekStartsOn)}
-              onChange={(event) => void updateSettings({ weekStartsOn: Number(event.target.value) })}
+              onChange={(event) =>
+                void updateSettings({ weekStartsOn: Number(event.target.value) })
+              }
             >
               <option value="1">Montag</option>
               <option value="0">Sonntag</option>
@@ -112,7 +122,9 @@ export function SettingsRoute() {
               <Input
                 id="ai-model"
                 value={settings.ai.model}
-                onChange={(event) => void updateSettings({ ai: { ...settings.ai, model: event.target.value } })}
+                onChange={(event) =>
+                  void updateSettings({ ai: { ...settings.ai, model: event.target.value } })
+                }
               />
             </div>
             <div className="space-y-1">
@@ -125,7 +137,8 @@ export function SettingsRoute() {
                   void updateSettings({
                     ai: {
                       ...settings.ai,
-                      monthlyBudgetUsd: Number.parseFloat(event.target.value.replace(',', '.')) || 0,
+                      monthlyBudgetUsd:
+                        Number.parseFloat(event.target.value.replace(',', '.')) || 0,
                     },
                   })
                 }
@@ -147,7 +160,9 @@ export function SettingsRoute() {
               placeholder="http://localhost:11434/v1"
               value={settings.ai.localModelEndpoint ?? ''}
               onChange={(event) =>
-                void updateSettings({ ai: { ...settings.ai, localModelEndpoint: event.target.value || null } })
+                void updateSettings({
+                  ai: { ...settings.ai, localModelEndpoint: event.target.value || null },
+                })
               }
             />
           </div>
@@ -168,7 +183,10 @@ export function SettingsRoute() {
                   {FLAG_DESCRIPTIONS[flag] ?? ''}
                 </span>
               </span>
-              <Switch checked={settings.featureFlags.includes(flag)} onCheckedChange={() => toggleFlag(flag)} />
+              <Switch
+                checked={settings.featureFlags.includes(flag)}
+                onCheckedChange={() => toggleFlag(flag)}
+              />
             </li>
           ))}
         </ul>
@@ -189,7 +207,9 @@ export function SettingsRoute() {
             disabled={busy}
             onClick={() => {
               setBusy(true);
-              void (settings.demoMode ? disableDemoMode() : enableDemoMode()).finally(() => setBusy(false));
+              void (settings.demoMode ? disableDemoMode() : enableDemoMode()).finally(() =>
+                setBusy(false),
+              );
             }}
           >
             <Sparkles />

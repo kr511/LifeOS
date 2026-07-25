@@ -25,8 +25,7 @@ export type PermissionDenial =
   | { reason: 'tool-not-allowed'; toolId: string };
 
 export type PermissionCheck =
-  | { allowed: true; requiresConfirmation: boolean }
-  | { allowed: false; denial: PermissionDenial };
+  { allowed: true; requiresConfirmation: boolean } | { allowed: false; denial: PermissionDenial };
 
 export function checkPermission(agent: AgentDefinition, tool: AgentTool): PermissionCheck {
   if (!agent.allowedTools.includes(tool.id)) {

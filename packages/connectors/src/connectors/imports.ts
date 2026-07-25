@@ -163,15 +163,63 @@ export class PayPalConnector extends FileImportConnector {
   readonly entityName = 'transactions';
 
   readonly fields: FieldDefinition[] = [
-    { key: 'date', label: 'Datum', required: true, type: 'date', aliases: ['datum', 'date', 'transaction date'] },
-    { key: 'time', label: 'Uhrzeit', required: false, type: 'string', aliases: ['uhrzeit', 'time'] },
-    { key: 'name', label: 'Gegenpartei', required: false, type: 'string', aliases: ['name', 'empfänger', 'counterparty', 'from/to'] },
-    { key: 'type', label: 'Typ', required: false, type: 'string', aliases: ['typ', 'type', 'beschreibung', 'description'] },
-    { key: 'currency', label: 'Währung', required: true, type: 'string', aliases: ['währung', 'currency'] },
-    { key: 'gross', label: 'Brutto', required: true, type: 'currency', aliases: ['brutto', 'gross', 'amount', 'betrag'] },
-    { key: 'fee', label: 'Gebühr', required: false, type: 'currency', aliases: ['gebühr', 'fee', 'entgelt'] },
+    {
+      key: 'date',
+      label: 'Datum',
+      required: true,
+      type: 'date',
+      aliases: ['datum', 'date', 'transaction date'],
+    },
+    {
+      key: 'time',
+      label: 'Uhrzeit',
+      required: false,
+      type: 'string',
+      aliases: ['uhrzeit', 'time'],
+    },
+    {
+      key: 'name',
+      label: 'Gegenpartei',
+      required: false,
+      type: 'string',
+      aliases: ['name', 'empfänger', 'counterparty', 'from/to'],
+    },
+    {
+      key: 'type',
+      label: 'Typ',
+      required: false,
+      type: 'string',
+      aliases: ['typ', 'type', 'beschreibung', 'description'],
+    },
+    {
+      key: 'currency',
+      label: 'Währung',
+      required: true,
+      type: 'string',
+      aliases: ['währung', 'currency'],
+    },
+    {
+      key: 'gross',
+      label: 'Brutto',
+      required: true,
+      type: 'currency',
+      aliases: ['brutto', 'gross', 'amount', 'betrag'],
+    },
+    {
+      key: 'fee',
+      label: 'Gebühr',
+      required: false,
+      type: 'currency',
+      aliases: ['gebühr', 'fee', 'entgelt'],
+    },
     { key: 'status', label: 'Status', required: false, type: 'string', aliases: ['status'] },
-    { key: 'transactionId', label: 'Transaktionscode', required: false, type: 'string', aliases: ['transaktionscode', 'transaction id', 'transaktions-id'] },
+    {
+      key: 'transactionId',
+      label: 'Transaktionscode',
+      required: false,
+      type: 'string',
+      aliases: ['transaktionscode', 'transaction id', 'transaktions-id'],
+    },
   ];
 
   async importContents(
@@ -220,9 +268,16 @@ export class PayPalConnector extends FileImportConnector {
 
       const data: Omit<
         FinancialTransaction,
-        | 'id' | 'userId' | 'createdAt' | 'updatedAt'
-        | 'source' | 'sourceAccountId' | 'externalId'
-        | 'importedAt' | 'lastSyncedAt' | 'rawPayloadHash'
+        | 'id'
+        | 'userId'
+        | 'createdAt'
+        | 'updatedAt'
+        | 'source'
+        | 'sourceAccountId'
+        | 'externalId'
+        | 'importedAt'
+        | 'lastSyncedAt'
+        | 'rawPayloadHash'
       > = {
         amountMinor: Math.abs(grossMinor),
         currency,
@@ -252,9 +307,16 @@ export class PayPalConnector extends FileImportConnector {
 
       const metric: Omit<
         MetricSample,
-        | 'id' | 'userId' | 'createdAt' | 'updatedAt'
-        | 'source' | 'sourceAccountId' | 'externalId'
-        | 'importedAt' | 'lastSyncedAt' | 'rawPayloadHash'
+        | 'id'
+        | 'userId'
+        | 'createdAt'
+        | 'updatedAt'
+        | 'source'
+        | 'sourceAccountId'
+        | 'externalId'
+        | 'importedAt'
+        | 'lastSyncedAt'
+        | 'rawPayloadHash'
       > = {
         metricType: grossMinor >= 0 ? 'income' : 'expense',
         value: Math.abs(grossMinor) / 100,
@@ -382,9 +444,16 @@ export class NetflixConnector extends FileImportConnector {
       const parsedTitle = parseNetflixTitle(rawTitle);
       const data: Omit<
         MediaActivity,
-        | 'id' | 'userId' | 'createdAt' | 'updatedAt'
-        | 'source' | 'sourceAccountId' | 'externalId'
-        | 'importedAt' | 'lastSyncedAt' | 'rawPayloadHash'
+        | 'id'
+        | 'userId'
+        | 'createdAt'
+        | 'updatedAt'
+        | 'source'
+        | 'sourceAccountId'
+        | 'externalId'
+        | 'importedAt'
+        | 'lastSyncedAt'
+        | 'rawPayloadHash'
       > = {
         kind: parsedTitle.isSeries ? 'series' : 'movie',
         title: parsedTitle.episodeTitle ?? parsedTitle.showTitle,
@@ -432,9 +501,18 @@ export interface ParsedNetflixTitle {
 
 /** `Show: Season 2: Episode Name` / `Show: Staffel 2: Folge 4`. */
 export function parseNetflixTitle(raw: string): ParsedNetflixTitle {
-  const parts = raw.split(':').map((part) => part.trim()).filter(Boolean);
+  const parts = raw
+    .split(':')
+    .map((part) => part.trim())
+    .filter(Boolean);
   if (parts.length < 2) {
-    return { showTitle: raw.trim(), episodeTitle: null, season: null, episode: null, isSeries: false };
+    return {
+      showTitle: raw.trim(),
+      episodeTitle: null,
+      season: null,
+      episode: null,
+      isSeries: false,
+    };
   }
 
   const showTitle = parts[0] ?? raw;
@@ -490,13 +568,49 @@ export const YAZIO_MANIFEST: ConnectorManifest = {
   phase: 3,
 };
 
-const YAZIO_METRIC_FIELDS: Array<{ key: string; metricType: MetricType; unit: string; label: string; aliases: string[] }> = [
-  { key: 'calories', metricType: 'calories', unit: 'kcal', label: 'Kalorien', aliases: ['kalorien', 'calories', 'energy', 'energie', 'kcal'] },
-  { key: 'protein', metricType: 'protein-grams', unit: 'g', label: 'Protein', aliases: ['protein', 'eiweiß', 'eiweiss'] },
-  { key: 'carbs', metricType: 'carbs-grams', unit: 'g', label: 'Kohlenhydrate', aliases: ['kohlenhydrate', 'carbs', 'carbohydrates'] },
+const YAZIO_METRIC_FIELDS: Array<{
+  key: string;
+  metricType: MetricType;
+  unit: string;
+  label: string;
+  aliases: string[];
+}> = [
+  {
+    key: 'calories',
+    metricType: 'calories',
+    unit: 'kcal',
+    label: 'Kalorien',
+    aliases: ['kalorien', 'calories', 'energy', 'energie', 'kcal'],
+  },
+  {
+    key: 'protein',
+    metricType: 'protein-grams',
+    unit: 'g',
+    label: 'Protein',
+    aliases: ['protein', 'eiweiß', 'eiweiss'],
+  },
+  {
+    key: 'carbs',
+    metricType: 'carbs-grams',
+    unit: 'g',
+    label: 'Kohlenhydrate',
+    aliases: ['kohlenhydrate', 'carbs', 'carbohydrates'],
+  },
   { key: 'fat', metricType: 'fat-grams', unit: 'g', label: 'Fett', aliases: ['fett', 'fat'] },
-  { key: 'weight', metricType: 'body-weight-kg', unit: 'kg', label: 'Gewicht', aliases: ['gewicht', 'weight', 'körpergewicht'] },
-  { key: 'activityCalories', metricType: 'active-calories', unit: 'kcal', label: 'Aktivitätskalorien', aliases: ['aktivität', 'activity', 'sport', 'burned', 'verbrannt'] },
+  {
+    key: 'weight',
+    metricType: 'body-weight-kg',
+    unit: 'kg',
+    label: 'Gewicht',
+    aliases: ['gewicht', 'weight', 'körpergewicht'],
+  },
+  {
+    key: 'activityCalories',
+    metricType: 'active-calories',
+    unit: 'kcal',
+    label: 'Aktivitätskalorien',
+    aliases: ['aktivität', 'activity', 'sport', 'burned', 'verbrannt'],
+  },
 ];
 
 export class YazioConnector extends FileImportConnector {
@@ -504,7 +618,13 @@ export class YazioConnector extends FileImportConnector {
   readonly entityName = 'metrics';
 
   readonly fields: FieldDefinition[] = [
-    { key: 'date', label: 'Datum', required: true, type: 'date', aliases: ['datum', 'date', 'tag', 'day'] },
+    {
+      key: 'date',
+      label: 'Datum',
+      required: true,
+      type: 'date',
+      aliases: ['datum', 'date', 'tag', 'day'],
+    },
     ...YAZIO_METRIC_FIELDS.map((field) => ({
       key: field.key,
       label: field.label,

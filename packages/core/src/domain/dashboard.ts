@@ -231,7 +231,11 @@ export function reconcileWidgetLayout(stored: WidgetConfig[]): WidgetConfig[] {
   return merged.sort((a, b) => a.order - b.order);
 }
 
-export function moveWidget(layout: WidgetConfig[], id: WidgetId, targetIndex: number): WidgetConfig[] {
+export function moveWidget(
+  layout: WidgetConfig[],
+  id: WidgetId,
+  targetIndex: number,
+): WidgetConfig[] {
   const visible = layout.filter((config) => config.visible).sort((a, b) => a.order - b.order);
   const hidden = layout.filter((config) => !config.visible);
   const currentIndex = visible.findIndex((config) => config.id === id);
@@ -273,10 +277,7 @@ export function setWidgetSourceFilter(
 }
 
 /** Widgets whose feeding connectors are all missing — shown as "nicht verbunden". */
-export function widgetsWithoutData(
-  layout: WidgetConfig[],
-  connectedSources: string[],
-): WidgetId[] {
+export function widgetsWithoutData(layout: WidgetConfig[], connectedSources: string[]): WidgetId[] {
   return layout
     .filter((config) => config.visible)
     .filter((config) => {

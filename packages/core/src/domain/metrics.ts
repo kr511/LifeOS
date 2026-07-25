@@ -75,9 +75,7 @@ export function aggregateDaily(samples: MetricSample[]): MetricDailyPoint[] {
   const points: MetricDailyPoint[] = [];
   for (const [key, bucket] of buckets) {
     const [date, metricType] = key.split('|') as [string, MetricType];
-    const ordered = [...bucket].sort(
-      (a, b) => Date.parse(a.measuredAt) - Date.parse(b.measuredAt),
-    );
+    const ordered = [...bucket].sort((a, b) => Date.parse(a.measuredAt) - Date.parse(b.measuredAt));
     const values = ordered.map((sample) => sample.value);
     points.push({
       date,
@@ -152,10 +150,16 @@ export function trend(
   const previousSamples = inWindow(previousFrom, currentFrom);
 
   const current = currentSamples.length
-    ? aggregate(currentSamples.map((s) => s.value), mode)
+    ? aggregate(
+        currentSamples.map((s) => s.value),
+        mode,
+      )
     : null;
   const previous = previousSamples.length
-    ? aggregate(previousSamples.map((s) => s.value), mode)
+    ? aggregate(
+        previousSamples.map((s) => s.value),
+        mode,
+      )
     : null;
 
   let changePercent: number | null = null;

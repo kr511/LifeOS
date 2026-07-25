@@ -185,17 +185,26 @@ function ProjectsTab() {
                   {STATUS_LABELS[project.status]}
                 </Badge>
                 {project.description ? (
-                  <p className="text-xs text-[var(--color-muted-foreground)]">{project.description}</p>
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    {project.description}
+                  </p>
                 ) : null}
                 {total > 0 ? (
                   <>
-                    <Progress value={counts.done} max={total} tone="success" label={`${project.name} Fortschritt`} />
+                    <Progress
+                      value={counts.done}
+                      max={total}
+                      tone="success"
+                      label={`${project.name} Fortschritt`}
+                    />
                     <p className="text-[11px] text-[var(--color-muted-foreground)]">
                       {counts.done} von {total} Aufgaben erledigt
                     </p>
                   </>
                 ) : (
-                  <p className="text-[11px] text-[var(--color-muted-foreground)]">Noch keine Aufgaben zugeordnet.</p>
+                  <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                    Noch keine Aufgaben zugeordnet.
+                  </p>
                 )}
                 {project.repositoryUrl ? (
                   <p className="truncate text-[11px] text-[var(--color-muted-foreground)]">
@@ -297,7 +306,11 @@ function GoalsTab() {
 
       {list.length === 0 ? (
         <GlassPanel className="p-4">
-          <EmptyState icon={<Target className="size-5" />} title="Keine Ziele" description="Definiere ein messbares Ziel." />
+          <EmptyState
+            icon={<Target className="size-5" />}
+            title="Keine Ziele"
+            description="Definiere ein messbares Ziel."
+          />
         </GlassPanel>
       ) : (
         <ul className="space-y-2">
@@ -328,10 +341,14 @@ function GoalsTab() {
                       </p>
                     </>
                   ) : (
-                    <p className="text-[11px] text-[var(--color-muted-foreground)]">Kein Zielwert gesetzt.</p>
+                    <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                      Kein Zielwert gesetzt.
+                    </p>
                   )}
                   {goal.vaultPath ? (
-                    <p className="text-[11px] text-[var(--color-muted-foreground)]">Notiz: {goal.vaultPath}</p>
+                    <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                      Notiz: {goal.vaultPath}
+                    </p>
                   ) : null}
                 </GlassPanel>
               </li>

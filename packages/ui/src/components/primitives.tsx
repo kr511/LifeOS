@@ -22,8 +22,7 @@ const buttonVariants = cva(
           'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] hover:brightness-110 active:brightness-95',
         secondary:
           'bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-[var(--color-accent)]',
-        outline:
-          'border border-[var(--color-border)] bg-transparent hover:bg-[var(--color-muted)]',
+        outline: 'border border-[var(--color-border)] bg-transparent hover:bg-[var(--color-muted)]',
         ghost: 'bg-transparent hover:bg-[var(--color-muted)]',
         danger:
           'bg-[var(--color-danger)] text-[var(--color-danger-foreground)] hover:brightness-110',
@@ -43,8 +42,7 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }
 
@@ -108,7 +106,10 @@ export const CardTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHead
   <h3 className={cn('text-sm font-semibold tracking-tight', className)} {...props} />
 );
 
-export const CardDescription = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
+export const CardDescription = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement>) => (
   <p className={cn('text-xs text-[var(--color-muted-foreground)]', className)} {...props} />
 );
 
@@ -129,9 +130,12 @@ const badgeVariants = cva(
           'border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-muted-foreground)]',
         primary:
           'border-transparent bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
-        success: 'border-transparent bg-[color-mix(in_oklch,var(--color-success)_18%,transparent)] text-[var(--color-success)]',
-        warning: 'border-transparent bg-[color-mix(in_oklch,var(--color-warning)_20%,transparent)] text-[var(--color-warning)]',
-        danger: 'border-transparent bg-[color-mix(in_oklch,var(--color-danger)_16%,transparent)] text-[var(--color-danger)]',
+        success:
+          'border-transparent bg-[color-mix(in_oklch,var(--color-success)_18%,transparent)] text-[var(--color-success)]',
+        warning:
+          'border-transparent bg-[color-mix(in_oklch,var(--color-warning)_20%,transparent)] text-[var(--color-warning)]',
+        danger:
+          'border-transparent bg-[color-mix(in_oklch,var(--color-danger)_16%,transparent)] text-[var(--color-danger)]',
         outline: 'border-[var(--color-border)] bg-transparent text-[var(--color-muted-foreground)]',
       },
     },
@@ -140,8 +144,7 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {}
+  extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
 
 export function Badge({ className, tone, ...props }: BadgeProps) {
   return <span className={cn(badgeVariants({ tone }), className)} {...props} />;
@@ -151,18 +154,19 @@ export function Badge({ className, tone, ...props }: BadgeProps) {
 /* Input / Textarea / Label                                                    */
 /* -------------------------------------------------------------------------- */
 
-export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => (
-    <input
-      ref={ref}
-      className={cn(
-        'h-9 w-full rounded-xl border border-[var(--color-input)] bg-[var(--color-card)] px-3 text-sm shadow-xs transition-colors placeholder:text-[var(--color-muted-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-60',
-        className,
-      )}
-      {...props}
-    />
-  ),
-);
+export const Input = React.forwardRef<
+  HTMLInputElement,
+  React.InputHTMLAttributes<HTMLInputElement>
+>(({ className, ...props }, ref) => (
+  <input
+    ref={ref}
+    className={cn(
+      'h-9 w-full rounded-xl border border-[var(--color-input)] bg-[var(--color-card)] px-3 text-sm shadow-xs transition-colors placeholder:text-[var(--color-muted-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-60',
+      className,
+    )}
+    {...props}
+  />
+));
 Input.displayName = 'Input';
 
 export const Textarea = React.forwardRef<
@@ -238,7 +242,14 @@ export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   label?: string;
 }
 
-export function Progress({ value, max = 100, tone = 'primary', label, className, ...props }: ProgressProps) {
+export function Progress({
+  value,
+  max = 100,
+  tone = 'primary',
+  label,
+  className,
+  ...props
+}: ProgressProps) {
   const percent = max === 0 ? 0 : Math.max(0, Math.min(100, (value / max) * 100));
   const color = {
     primary: 'var(--color-primary)',
@@ -319,7 +330,9 @@ export function Stat({ label, value, unit, hint, trend, className }: StatProps) 
         {unit ? <span className="text-xs text-[var(--color-muted-foreground)]">{unit}</span> : null}
       </span>
       {trend ? <span className={cn('text-[11px]', trendColor)}>{trend.label}</span> : null}
-      {hint ? <span className="text-[11px] text-[var(--color-muted-foreground)]">{hint}</span> : null}
+      {hint ? (
+        <span className="text-[11px] text-[var(--color-muted-foreground)]">{hint}</span>
+      ) : null}
     </div>
   );
 }

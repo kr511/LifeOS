@@ -173,7 +173,13 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     description: 'Fasst die Woche über alle Domänen zusammen.',
     maxPermissionLevel: 'suggest',
     allowedDataScopes: ['events', 'metrics', 'tasks', 'calendar', 'development', 'habits', 'goals'],
-    allowedTools: ['report.generate', 'metrics.read', 'tasks.list', 'calendar.list', 'development.read'],
+    allowedTools: [
+      'report.generate',
+      'metrics.read',
+      'tasks.list',
+      'calendar.list',
+      'development.read',
+    ],
     phase: 4,
     enabledByDefault: true,
     systemPromptTemplate:

@@ -203,7 +203,12 @@ export class GoogleCalendarConnector extends BaseConnector {
           include_granted_scopes: 'true',
         },
       });
-      return { kind: 'redirect', url: prepared.url, state: prepared.state, verifier: prepared.verifier };
+      return {
+        kind: 'redirect',
+        url: prepared.url,
+        state: prepared.state,
+        verifier: prepared.verifier,
+      };
     }
 
     if (input.kind !== 'oauth-callback') {
@@ -282,7 +287,8 @@ export class GoogleCalendarConnector extends BaseConnector {
     } catch (error) {
       return {
         ...base,
-        status: error instanceof ConnectorError && error.options.kind === 'auth' ? 'expired' : 'error',
+        status:
+          error instanceof ConnectorError && error.options.kind === 'auth' ? 'expired' : 'error',
         reachable: false,
         message: error instanceof Error ? error.message : String(error),
       };
@@ -359,7 +365,9 @@ export class GoogleCalendarConnector extends BaseConnector {
           await this.recordFailure(context, error);
           throw error;
         }
-        warnings.push(`${calendar.summary}: ${error instanceof Error ? error.message : String(error)}`);
+        warnings.push(
+          `${calendar.summary}: ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
     }
 
@@ -465,7 +473,11 @@ export class GoogleCalendarConnector extends BaseConnector {
         outcome: 'success',
       });
 
-      return { ok: true, message: 'Kalender aktualisiert.', externalId: response.data?.id ?? payload.eventId ?? null };
+      return {
+        ok: true,
+        message: 'Kalender aktualisiert.',
+        externalId: response.data?.id ?? payload.eventId ?? null,
+      };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await context.audit({
@@ -489,11 +501,20 @@ export class GoogleCalendarConnector extends BaseConnector {
     return this.toCalendarEvent(event);
   }
 
-  private toCalendarEvent(event: GoogleEvent): Omit<
+  private toCalendarEvent(
+    event: GoogleEvent,
+  ): Omit<
     CalendarEvent,
-    | 'id' | 'userId' | 'createdAt' | 'updatedAt'
-    | 'source' | 'sourceAccountId' | 'externalId'
-    | 'importedAt' | 'lastSyncedAt' | 'rawPayloadHash'
+    | 'id'
+    | 'userId'
+    | 'createdAt'
+    | 'updatedAt'
+    | 'source'
+    | 'sourceAccountId'
+    | 'externalId'
+    | 'importedAt'
+    | 'lastSyncedAt'
+    | 'rawPayloadHash'
   > {
     const allDay = Boolean(event.start.date && !event.start.dateTime);
     const startsAt = event.start.dateTime ?? `${event.start.date}T00:00:00.000Z`;
@@ -630,7 +651,9 @@ export class GoogleCalendarConnector extends BaseConnector {
   ): Array<{ id: string; summary: string; accessRole: string }> {
     const configured = context.account?.settings.calendars;
     if (!Array.isArray(configured)) return [];
-    return (configured as Array<{ id: string; summary: string; accessRole: string; selected?: boolean }>)
+    return (
+      configured as Array<{ id: string; summary: string; accessRole: string; selected?: boolean }>
+    )
       .filter((calendar) => calendar.selected !== false)
       .map((calendar) => ({
         id: calendar.id,

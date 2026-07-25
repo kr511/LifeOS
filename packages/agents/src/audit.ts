@@ -1,4 +1,9 @@
-import type { AuditLog, AuditOutcome, AgentPermissionLevel, PendingConfirmation } from '@lifeos/schemas';
+import type {
+  AuditLog,
+  AuditOutcome,
+  AgentPermissionLevel,
+  PendingConfirmation,
+} from '@lifeos/schemas';
 import { createId, nowIso, type LifeOsStore } from '@lifeos/core';
 
 /**

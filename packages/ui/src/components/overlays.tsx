@@ -168,10 +168,7 @@ export const TooltipContent = React.forwardRef<
     <TooltipPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
-      className={cn(
-        'glass z-50 max-w-xs rounded-lg px-2.5 py-1.5 text-xs shadow-lg',
-        className,
-      )}
+      className={cn('glass z-50 max-w-xs rounded-lg px-2.5 py-1.5 text-xs shadow-lg', className)}
       {...props}
     />
   </TooltipPrimitive.Portal>
@@ -247,9 +244,15 @@ export const DropdownMenuSeparator = React.forwardRef<
 ));
 DropdownMenuSeparator.displayName = 'DropdownMenuSeparator';
 
-export const DropdownMenuLabel = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+export const DropdownMenuLabel = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]', className)}
+    className={cn(
+      'px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]',
+      className,
+    )}
     {...props}
   />
 );
@@ -298,7 +301,10 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <span className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: riskColor }}>
+          <span
+            className="text-[10px] font-semibold uppercase tracking-wide"
+            style={{ color: riskColor }}
+          >
             {riskLabel}
           </span>
           <DialogTitle>{title}</DialogTitle>
@@ -327,7 +333,9 @@ export function ConfirmDialog({
               onOpenChange(false);
             }}
             className="h-9 rounded-xl px-4 text-sm font-medium text-white transition-[filter] hover:brightness-110"
-            style={{ backgroundColor: risk === 'high' ? 'var(--color-danger)' : 'var(--color-primary)' }}
+            style={{
+              backgroundColor: risk === 'high' ? 'var(--color-danger)' : 'var(--color-primary)',
+            }}
           >
             {confirmLabel}
           </button>

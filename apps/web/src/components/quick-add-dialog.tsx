@@ -157,8 +157,16 @@ export function QuickAddDialog({
   };
 
   const saveHealth = async () => {
-    const entries: Array<{ metricType: 'calories' | 'protein-grams' | 'body-weight-kg'; unit: string; value: number }> = [];
-    const push_ = (raw: string, metricType: (typeof entries)[number]['metricType'], unit: string) => {
+    const entries: Array<{
+      metricType: 'calories' | 'protein-grams' | 'body-weight-kg';
+      unit: string;
+      value: number;
+    }> = [];
+    const push_ = (
+      raw: string,
+      metricType: (typeof entries)[number]['metricType'],
+      unit: string,
+    ) => {
       const value = Number.parseFloat(raw.replace(',', '.'));
       if (Number.isFinite(value)) entries.push({ metricType, unit, value });
     };
@@ -265,7 +273,11 @@ export function QuickAddDialog({
               </div>
             </div>
             <DialogFooter>
-              <Button variant="primary" disabled={busy || !taskTitle.trim()} onClick={() => void saveTask()}>
+              <Button
+                variant="primary"
+                disabled={busy || !taskTitle.trim()}
+                onClick={() => void saveTask()}
+              >
                 Aufgabe speichern
               </Button>
             </DialogFooter>
@@ -362,7 +374,7 @@ function slug(value: string): string {
     value
       .toLocaleLowerCase()
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 50) || 'notiz'

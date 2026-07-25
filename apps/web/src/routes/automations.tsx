@@ -124,7 +124,12 @@ export function AutomationsRoute() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => void runNow(automation)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void runNow(automation)}
+                >
                   <Play />
                   Jetzt ausführen
                 </Button>

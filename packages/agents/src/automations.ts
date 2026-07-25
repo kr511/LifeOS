@@ -288,7 +288,8 @@ export class AutomationEngine {
     await this.deps.store.put('automations', {
       ...automation,
       lastRunAt: timestamp,
-      lastRunStatus: status === 'awaiting-confirmation' ? 'success' : status === 'failed' ? 'failed' : 'success',
+      lastRunStatus:
+        status === 'awaiting-confirmation' ? 'success' : status === 'failed' ? 'failed' : 'success',
       lastRunMessage: messages.join(' · '),
       runCount: automation.runCount + 1,
       updatedAt: timestamp,
@@ -340,7 +341,10 @@ export class AutomationEngine {
         await store.put('summaries', summary);
         return {
           status: 'success',
-          message: action.kind === 'weekly-review' ? 'Wochenauswertung erstellt' : 'Monatsauswertung erstellt',
+          message:
+            action.kind === 'weekly-review'
+              ? 'Wochenauswertung erstellt'
+              : 'Monatsauswertung erstellt',
           produced: [{ entity: 'summaries', id: summary.id }],
         };
       }
@@ -415,7 +419,11 @@ export class AutomationEngine {
           where: (email) => email.unread && email.important,
           limit: 20,
         });
-        return { status: 'success', message: `${mails.length} wichtige ungelesene E-Mail(s)`, produced: [] };
+        return {
+          status: 'success',
+          message: `${mails.length} wichtige ungelesene E-Mail(s)`,
+          produced: [],
+        };
       }
 
       case 'index-new-vault-files': {
@@ -443,7 +451,12 @@ export class AutomationEngine {
         if (failing.length > 0) {
           this.deps.notify?.(
             'Connector-Fehler',
-            failing.map((account) => `${account.connectorId}: ${account.lastErrorMessage ?? account.status}`).join('\n'),
+            failing
+              .map(
+                (account) =>
+                  `${account.connectorId}: ${account.lastErrorMessage ?? account.status}`,
+              )
+              .join('\n'),
           );
         }
         return { status: 'success', message: `${failing.length} Connector-Fehler`, produced: [] };
@@ -458,7 +471,9 @@ export class AutomationEngine {
         });
         return {
           status: written ? 'success' : 'awaiting-confirmation',
-          message: written ? `Daily Note ${summary.date} geschrieben` : 'Daily Note nicht geschrieben (Obsidian nicht verbunden oder Datei existiert)',
+          message: written
+            ? `Daily Note ${summary.date} geschrieben`
+            : 'Daily Note nicht geschrieben (Obsidian nicht verbunden oder Datei existiert)',
           produced: [],
         };
       }

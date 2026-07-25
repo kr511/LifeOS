@@ -13,12 +13,19 @@ export class RateLimiter {
   private tokens: number;
   private lastRefill: number;
 
+  /**
+   * `startedAt` exists so the clock can be injected. Reading `Date.now()` in
+   * the constructor while accepting a `now` argument on every method would
+   * mix two clocks, which is both untestable and wrong for any caller using a
+   * monotonic time source.
+   */
   constructor(
     private readonly capacity: number,
     private readonly windowMs: number,
+    startedAt: number = Date.now(),
   ) {
     this.tokens = capacity;
-    this.lastRefill = Date.now();
+    this.lastRefill = startedAt;
   }
 
   /** Milliseconds the caller must wait before the next request is allowed. */
@@ -80,8 +87,7 @@ export async function withRetry<T>(
       return await operation();
     } catch (error) {
       lastError = error;
-      const retryable =
-        error instanceof ConnectorError ? error.options.retryable !== false : true;
+      const retryable = error instanceof ConnectorError ? error.options.retryable !== false : true;
       const isLast = attempt === attempts;
       if (!retryable || isLast) throw error;
 
@@ -155,24 +161,23 @@ export async function requestJson<T>(
     response.headers.get('x-ratelimit-remaining') ?? response.headers.get('x-rate-limit-remaining'),
   );
   const resetHeader = response.headers.get('x-ratelimit-reset');
-  const rateLimitResetAt = resetHeader
-    ? new Date(Number(resetHeader) * 1000).toISOString()
-    : null;
+  const rateLimitResetAt = resetHeader ? new Date(Number(resetHeader) * 1000).toISOString() : null;
 
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     const detail = body.slice(0, 400);
 
     if (response.status === 401 || response.status === 403) {
-      const isRateLimit =
-        response.status === 403 && /rate limit/i.test(body);
+      const isRateLimit = response.status === 403 && /rate limit/i.test(body);
       throw new ConnectorError(
         isRateLimit ? 'API-Limit erreicht' : `Nicht autorisiert (${response.status}): ${detail}`,
         {
           connectorId,
           kind: isRateLimit ? 'rate-limit' : 'auth',
           retryable: isRateLimit,
-          retryAfterSeconds: isRateLimit ? readInt(response.headers.get('retry-after')) ?? 60 : null,
+          retryAfterSeconds: isRateLimit
+            ? (readInt(response.headers.get('retry-after')) ?? 60)
+            : null,
         },
       );
     }
@@ -193,7 +198,13 @@ export async function requestJson<T>(
 
   const text = await response.text();
   const data = (text ? JSON.parse(text) : null) as T;
-  return { data, status: response.status, headers: response.headers, rateLimitRemaining, rateLimitResetAt };
+  return {
+    data,
+    status: response.status,
+    headers: response.headers,
+    rateLimitRemaining,
+    rateLimitResetAt,
+  };
 }
 
 function readInt(value: string | null): number | null {

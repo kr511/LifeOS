@@ -146,7 +146,10 @@ export function TimelineRoute() {
                       className="absolute -left-[1.35rem] top-2 size-2 rounded-full bg-[var(--color-primary)]"
                       aria-hidden="true"
                     />
-                    <GlassPanel intensity="subtle" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 p-2.5">
+                    <GlassPanel
+                      intensity="subtle"
+                      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 p-2.5"
+                    >
                       <span className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
                         {formatTime(event.occurredAt)}
                       </span>
@@ -158,7 +161,11 @@ export function TimelineRoute() {
                       ) : null}
                       <span className="ml-auto flex items-center gap-1.5">
                         <Badge tone="outline">{sourceLabel(event.source)}</Badge>
-                        <PrivacyBadge scope={event.privacyScope} flags={event.privacyFlags} showLabel={false} />
+                        <PrivacyBadge
+                          scope={event.privacyScope}
+                          flags={event.privacyFlags}
+                          showLabel={false}
+                        />
                       </span>
                       {event.description ? (
                         <p className="w-full truncate text-[11px] text-[var(--color-muted-foreground)]">
@@ -180,7 +187,9 @@ export function TimelineRoute() {
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="w-20 shrink-0 text-[11px] text-[var(--color-muted-foreground)]">{label}</span>
+      <span className="w-20 shrink-0 text-[11px] text-[var(--color-muted-foreground)]">
+        {label}
+      </span>
       {children}
     </div>
   );

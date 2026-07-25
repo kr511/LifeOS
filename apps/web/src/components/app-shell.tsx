@@ -1,15 +1,5 @@
 import { Badge, Button, cn, StatusDot, Tooltip, TooltipProvider } from '@lifeos/ui';
-import {
-  CloudOff,
-  Cloud,
-  HardDrive,
-  Menu,
-  Moon,
-  Plus,
-  Search,
-  Sun,
-  X,
-} from 'lucide-react';
+import { CloudOff, Cloud, HardDrive, Menu, Moon, Plus, Search, Sun, X } from 'lucide-react';
 import * as React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { MOBILE_NAV, NAV_GROUP_LABELS, NAV_ITEMS, type NavItem } from '../app/navigation.js';
@@ -70,7 +60,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             showMenuButton={isMobile}
           />
 
-          <main id="main" className={cn('flex-1 px-4 pb-24 pt-4 md:px-6 md:pb-8', 'mx-auto w-full max-w-[1600px]')}>
+          <main
+            id="main"
+            className={cn(
+              'flex-1 px-4 pb-24 pt-4 md:px-6 md:pb-8',
+              'mx-auto w-full max-w-[1600px]',
+            )}
+          >
             {children}
           </main>
 
@@ -245,7 +241,11 @@ function StorageIndicator() {
   const syncing = cloudAvailable && settings.privacy.cloudSyncEnabled;
 
   const storeLabel =
-    store.kind === 'sqlite' ? 'SQLite (lokal)' : store.kind === 'indexeddb' ? 'IndexedDB (lokal)' : 'Flüchtig';
+    store.kind === 'sqlite'
+      ? 'SQLite (lokal)'
+      : store.kind === 'indexeddb'
+        ? 'IndexedDB (lokal)'
+        : 'Flüchtig';
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] p-2.5 text-[11px] text-[var(--color-muted-foreground)]">

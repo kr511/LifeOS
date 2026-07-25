@@ -121,8 +121,7 @@ export class FullTextIndex {
         for (const posting of postings) {
           const docLength = this.lengths.get(posting.docId) ?? averageLength;
           const numerator = posting.frequency * (K1 + 1);
-          const denominator =
-            posting.frequency + K1 * (1 - B + (B * docLength) / averageLength);
+          const denominator = posting.frequency + K1 * (1 - B + (B * docLength) / averageLength);
           const contribution = idf * (numerator / denominator) * penalty;
           scores.set(posting.docId, (scores.get(posting.docId) ?? 0) + contribution);
           const set = matched.get(posting.docId) ?? new Set<string>();

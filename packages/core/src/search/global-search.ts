@@ -463,7 +463,13 @@ export class GlobalSearchIndex {
 
 function buildActions(payload: ResultMeta): SearchResult['actions'] {
   const actions: SearchResult['actions'] = [
-    { id: 'open', label: 'In LifeOS öffnen', kind: 'navigate', target: payload.routeId, requiresDesktop: false },
+    {
+      id: 'open',
+      label: 'In LifeOS öffnen',
+      kind: 'navigate',
+      target: payload.routeId,
+      requiresDesktop: false,
+    },
   ];
   if (payload.externalUrl) {
     actions.push({

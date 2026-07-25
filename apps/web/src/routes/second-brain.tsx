@@ -102,18 +102,33 @@ export function SecondBrainRoute() {
         <div className="flex flex-wrap gap-2">
           {isDesktop ? (
             <>
-              <Button variant="outline" size="sm" onClick={() => void chooseVault()} disabled={busy}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void chooseVault()}
+                disabled={busy}
+              >
                 <FolderOpen />
                 {vaultAccount ? 'Anderen Vault wählen' : 'Vault auswählen'}
               </Button>
               {vaultAccount ? (
-                <Button variant="outline" size="sm" onClick={() => void reindex('obsidian')} disabled={busy}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void reindex('obsidian')}
+                  disabled={busy}
+                >
                   <RefreshCw />
                   Neu indexieren
                 </Button>
               ) : null}
               {filesAccount ? (
-                <Button variant="outline" size="sm" onClick={() => void reindex('local-files')} disabled={busy}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void reindex('local-files')}
+                  disabled={busy}
+                >
                   <RefreshCw />
                   Dateien neu scannen
                 </Button>
@@ -215,7 +230,9 @@ export function SecondBrainRoute() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold">{selected.title}</h2>
-                  <p className="text-[11px] text-[var(--color-muted-foreground)]">{selected.path}</p>
+                  <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                    {selected.path}
+                  </p>
                 </div>
                 <PrivacyBadge scope={selected.privacyScope} />
               </div>
@@ -282,7 +299,9 @@ export function SecondBrainRoute() {
 
               {selected.backlinks.length > 0 ? (
                 <div>
-                  <h3 className="mb-1 text-xs font-semibold">Backlinks ({selected.backlinks.length})</h3>
+                  <h3 className="mb-1 text-xs font-semibold">
+                    Backlinks ({selected.backlinks.length})
+                  </h3>
                   <ul className="space-y-0.5 text-[11px] text-[var(--color-muted-foreground)]">
                     {selected.backlinks.slice(0, 20).map((path) => (
                       <li key={path} className="truncate">
@@ -295,7 +314,9 @@ export function SecondBrainRoute() {
 
               {selected.attachments.length > 0 ? (
                 <div>
-                  <h3 className="mb-1 text-xs font-semibold">Anhänge ({selected.attachments.length})</h3>
+                  <h3 className="mb-1 text-xs font-semibold">
+                    Anhänge ({selected.attachments.length})
+                  </h3>
                   <p className="text-[11px] text-[var(--color-muted-foreground)]">
                     {selected.attachments.slice(0, 10).join(', ')}
                   </p>

@@ -35,7 +35,10 @@ import * as React from 'react';
 import { formatRelative } from '../lib/format.js';
 import { useLifeOs } from '../lib/lifeos.js';
 
-const STATUS_TONE: Record<ConnectorStatus, 'success' | 'primary' | 'warning' | 'neutral' | 'outline' | 'danger'> = {
+const STATUS_TONE: Record<
+  ConnectorStatus,
+  'success' | 'primary' | 'warning' | 'neutral' | 'outline' | 'danger'
+> = {
   official: 'success',
   beta: 'primary',
   experimental: 'warning',
@@ -157,7 +160,9 @@ function ConnectorCard({ connector }: { connector: Connector }) {
     try {
       setMessage(await action());
     } catch (error) {
-      setMessage(`${label} fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`);
+      setMessage(
+        `${label} fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`,
+      );
     } finally {
       setBusy(false);
     }
@@ -188,6 +193,10 @@ function ConnectorCard({ connector }: { connector: Connector }) {
         return run('OAuth', async () => {
           const result = await connect(connector.id, { kind: 'oauth-start' });
           if (result.kind === 'redirect') {
+            // The PKCE verifier and state are exactly what sessionStorage is
+            // for: short-lived handshake data, consumed once on the callback
+            // and removed immediately. No token is ever stored here.
+            // eslint-disable-next-line no-restricted-properties
             sessionStorage.setItem(
               `lifeos:oauth:${connector.id}`,
               JSON.stringify({ state: result.state, verifier: result.verifier }),
@@ -208,7 +217,11 @@ function ConnectorCard({ connector }: { connector: Connector }) {
       default:
         return run('Verbinden', async () => {
           const result = await connect(connector.id, { kind: 'manual', values: {} });
-          return result.kind === 'connected' ? 'Verbunden.' : result.kind === 'failed' ? result.message : '—';
+          return result.kind === 'connected'
+            ? 'Verbunden.'
+            : result.kind === 'failed'
+              ? result.message
+              : '—';
         });
     }
   };
@@ -240,10 +253,14 @@ function ConnectorCard({ connector }: { connector: Connector }) {
             ) : null}
             {manifest.name}
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--color-muted-foreground)]">{manifest.description}</p>
+          <p className="mt-0.5 text-xs text-[var(--color-muted-foreground)]">
+            {manifest.description}
+          </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <Badge tone={STATUS_TONE[manifest.status]}>{CONNECTOR_STATUS_LABELS_DE[manifest.status]}</Badge>
+          <Badge tone={STATUS_TONE[manifest.status]}>
+            {CONNECTOR_STATUS_LABELS_DE[manifest.status]}
+          </Badge>
           <Badge tone="outline">Phase {manifest.phase}</Badge>
         </div>
       </div>
@@ -336,7 +353,9 @@ function ConnectorCard({ connector }: { connector: Connector }) {
           >
             {manifest.authenticationType === 'local-filesystem' ? <FolderOpen /> : null}
             {manifest.authenticationType === 'file-import' ? <FileUp /> : null}
-            {['api-key', 'personal-access-token', 'bot-token'].includes(manifest.authenticationType) ? (
+            {['api-key', 'personal-access-token', 'bot-token'].includes(
+              manifest.authenticationType,
+            ) ? (
               <KeyRound />
             ) : null}
             {manifest.authenticationType === 'file-import' ? 'Datei importieren' : 'Verbinden'}
@@ -489,7 +508,10 @@ function ConnectorCard({ connector }: { connector: Connector }) {
               onClick={() => {
                 setDeleteDialog(false);
                 void run('Trennen', async () => {
-                  const before = await store.count('rawPayloads', (row) => row.source === connector.id);
+                  const before = await store.count(
+                    'rawPayloads',
+                    (row) => row.source === connector.id,
+                  );
                   await disconnect(connector.id, { deleteData });
                   return deleteData
                     ? `Getrennt. Daten gelöscht (u. a. ${before} Rohdatensätze).`
@@ -507,13 +529,7 @@ function ConnectorCard({ connector }: { connector: Connector }) {
   );
 }
 
-function DataFlowList({
-  title,
-  flows,
-}: {
-  title: string;
-  flows: ConnectorManifest['reads'];
-}) {
+function DataFlowList({ title, flows }: { title: string; flows: ConnectorManifest['reads'] }) {
   return (
     <div>
       <h3 className="mb-1 flex items-center gap-1 font-medium">

@@ -62,7 +62,8 @@ export class LocalFilesConnector extends BaseConnector {
 
     let path: string | null = null;
     if (input.kind === 'directory') path = input.path;
-    else if (input.kind === 'oauth-start') path = await context.platform.pickDirectory('Ordner freigeben');
+    else if (input.kind === 'oauth-start')
+      path = await context.platform.pickDirectory('Ordner freigeben');
     if (!path) return { kind: 'failed', message: 'Kein Ordner ausgewählt.' };
 
     const existing = this.roots(context);
@@ -156,9 +157,16 @@ export class LocalFilesConnector extends BaseConnector {
         const isTextual = ['markdown', 'text', 'code', 'pdf', 'office'].includes(file.kind);
         const data: Omit<
           DocumentIndex,
-          | 'id' | 'userId' | 'createdAt' | 'updatedAt'
-          | 'source' | 'sourceAccountId' | 'externalId'
-          | 'importedAt' | 'lastSyncedAt' | 'rawPayloadHash'
+          | 'id'
+          | 'userId'
+          | 'createdAt'
+          | 'updatedAt'
+          | 'source'
+          | 'sourceAccountId'
+          | 'externalId'
+          | 'importedAt'
+          | 'lastSyncedAt'
+          | 'rawPayloadHash'
         > = {
           path: file.path,
           absolutePath: file.absolutePath,

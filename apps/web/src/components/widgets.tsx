@@ -30,7 +30,13 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { formatMinutes, formatNumber, formatRelative, formatTime, sourceLabel } from '../lib/format.js';
+import {
+  formatMinutes,
+  formatNumber,
+  formatRelative,
+  formatTime,
+  sourceLabel,
+} from '../lib/format.js';
 import { useCollection } from '../lib/hooks.js';
 import { useLifeOs } from '../lib/lifeos.js';
 
@@ -70,7 +76,10 @@ export function useDashboardData(): DashboardData {
     sort: { key: 'modifiedAt', direction: 'desc' },
     limit: 50,
   });
-  const media = useCollection('media', { sort: { key: 'occurredAt', direction: 'desc' }, limit: 50 });
+  const media = useCollection('media', {
+    sort: { key: 'occurredAt', direction: 'desc' },
+    limit: 50,
+  });
   const games = useCollection('games', { limit: 50 });
   const transactions = useCollection('transactions', { limit: 500 });
   const habits = useCollection('habits', { limit: 50 });
@@ -134,7 +143,8 @@ export function WidgetFrame({
 }: WidgetFrameProps) {
   const descriptor = WIDGET_MAP[config.id];
   const sources = descriptor.sources.filter((source) => source !== 'lifeos');
-  const unconnected = sources.length > 0 && !sources.some((source) => connectedSources.includes(source));
+  const unconnected =
+    sources.length > 0 && !sources.some((source) => connectedSources.includes(source));
   // In demo mode the data is real data in the store — it just came from the
   // demo seed. Showing "not connected" over populated widgets would be wrong.
   const missing = unconnected && !demoMode;
@@ -151,7 +161,9 @@ export function WidgetFrame({
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold tracking-tight">
-            {editing ? <GripVertical className="size-3.5 cursor-grab text-[var(--color-muted-foreground)]" /> : null}
+            {editing ? (
+              <GripVertical className="size-3.5 cursor-grab text-[var(--color-muted-foreground)]" />
+            ) : null}
             <span className="truncate">{descriptor.title}</span>
           </h3>
           {editing ? (
@@ -176,10 +188,20 @@ export function WidgetFrame({
                 <option value="lg">L</option>
                 <option value="xl">XL</option>
               </select>
-              <Button variant="ghost" size="icon-sm" aria-label="Nach oben" onClick={() => onMove(-1)}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Nach oben"
+                onClick={() => onMove(-1)}
+              >
                 <ChevronUp />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Nach unten" onClick={() => onMove(1)}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Nach unten"
+                onClick={() => onMove(1)}
+              >
                 <ChevronDown />
               </Button>
               <Button
@@ -286,16 +308,23 @@ function AgendaWidget({ data }: { data: DashboardData }) {
         {agenda.events.slice(0, 6).map((event) => (
           <li key={event.id} className="flex items-baseline gap-2 text-sm">
             <span className="w-24 shrink-0 font-mono text-xs text-[var(--color-muted-foreground)]">
-              {event.allDay ? 'ganztägig' : `${formatTime(event.startsAt)}–${formatTime(event.endsAt)}`}
+              {event.allDay
+                ? 'ganztägig'
+                : `${formatTime(event.startsAt)}–${formatTime(event.endsAt)}`}
             </span>
             <span className="truncate">{event.title}</span>
-            {!event.writable ? <span className="text-[10px] text-[var(--color-muted-foreground)]">(nur lesen)</span> : null}
+            {!event.writable ? (
+              <span className="text-[10px] text-[var(--color-muted-foreground)]">(nur lesen)</span>
+            ) : null}
           </li>
         ))}
       </ul>
       {agenda.freeSlots.length > 0 ? (
         <p className="text-[11px] text-[var(--color-muted-foreground)]">
-          Frei: {agenda.freeSlots.map((slot) => `${formatTime(slot.startsAt)}–${formatTime(slot.endsAt)}`).join(' · ')}
+          Frei:{' '}
+          {agenda.freeSlots
+            .map((slot) => `${formatTime(slot.startsAt)}–${formatTime(slot.endsAt)}`)
+            .join(' · ')}
         </p>
       ) : null}
     </div>
@@ -354,7 +383,11 @@ function NutritionWidget({ data }: { data: DashboardData }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="Kalorien" value={calories === null ? '—' : formatNumber(calories)} unit="kcal" />
+        <Stat
+          label="Kalorien"
+          value={calories === null ? '—' : formatNumber(calories)}
+          unit="kcal"
+        />
         <Stat label="Protein" value={protein === null ? '—' : formatNumber(protein)} unit="g" />
         <Stat label="Kohlenhydrate" value={carbs === null ? '—' : formatNumber(carbs)} unit="g" />
         <Stat label="Fett" value={fat === null ? '—' : formatNumber(fat)} unit="g" />
@@ -365,7 +398,7 @@ function NutritionWidget({ data }: { data: DashboardData }) {
 }
 
 function BodyWidget({ data }: { data: DashboardData }) {
-  const metrics = data.metrics ?? [];
+  const metrics = React.useMemo(() => data.metrics ?? [], [data.metrics]);
   const weight = dailyValue(metrics, 'body-weight-kg');
   const sleep = dailyValue(metrics, 'sleep-minutes');
   const weightTrend = React.useMemo(() => trend(metrics, 'body-weight-kg', 7), [metrics]);
@@ -400,7 +433,9 @@ function ActivityWidget({ data }: { data: DashboardData }) {
         <Stat label="Schritte" value={steps === null ? '—' : formatNumber(steps)} />
         <Stat label="Aktiv" value={active === null ? '—' : formatNumber(active)} unit="kcal" />
       </div>
-      {steps !== null ? <Progress value={steps} max={10_000} tone="success" label="Schritte heute" /> : null}
+      {steps !== null ? (
+        <Progress value={steps} max={10_000} tone="success" label="Schritte heute" />
+      ) : null}
     </div>
   );
 }
@@ -409,7 +444,10 @@ function TrainingWidget({ data }: { data: DashboardData }) {
   const workouts = (data.tasks ?? []).filter((task) => task.tags.includes('training'));
   return (
     <div className="space-y-1.5">
-      <Stat label="Trainingsaufgaben offen" value={workouts.filter((task) => task.status !== 'done').length} />
+      <Stat
+        label="Trainingsaufgaben offen"
+        value={workouts.filter((task) => task.status !== 'done').length}
+      />
       <p className="text-[11px] text-[var(--color-muted-foreground)]">
         Trainingseinheiten erscheinen in der Timeline als Ereignisse.
       </p>
@@ -429,9 +467,15 @@ function FinanceWidget({ data }: { data: DashboardData }) {
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
-  const inMonth = transactions.filter((entry) => Date.parse(entry.occurredAt) >= monthStart.getTime());
-  const income = inMonth.filter((e) => e.direction === 'income').reduce((sum, e) => sum + e.amountMinor, 0);
-  const expense = inMonth.filter((e) => e.direction === 'expense').reduce((sum, e) => sum + e.amountMinor, 0);
+  const inMonth = transactions.filter(
+    (entry) => Date.parse(entry.occurredAt) >= monthStart.getTime(),
+  );
+  const income = inMonth
+    .filter((e) => e.direction === 'income')
+    .reduce((sum, e) => sum + e.amountMinor, 0);
+  const expense = inMonth
+    .filter((e) => e.direction === 'expense')
+    .reduce((sum, e) => sum + e.amountMinor, 0);
 
   return (
     <div className="grid grid-cols-3 gap-3">
@@ -443,9 +487,15 @@ function FinanceWidget({ data }: { data: DashboardData }) {
 }
 
 function GitHubWidget({ data }: { data: DashboardData }) {
-  const activity = (data.development ?? []).filter((item) => item.source === 'github' || item.source === 'demo');
+  const activity = (data.development ?? []).filter(
+    (item) => item.source === 'github' || item.source === 'demo',
+  );
   if (activity.length === 0) {
-    return <p className="text-xs text-[var(--color-muted-foreground)]">Keine Aktivität in den letzten 30 Tagen.</p>;
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        Keine Aktivität in den letzten 30 Tagen.
+      </p>
+    );
   }
   const commits = activity.filter((item) => item.kind === 'commit').length;
   const prs = activity.filter((item) => item.kind === 'pull-request').length;
@@ -483,7 +533,9 @@ function DeploymentsWidget({ data }: { data: DashboardData }) {
     (item) => item.kind === 'deployment' || item.kind === 'workflow-run',
   );
   if (deployments.length === 0) {
-    return <p className="text-xs text-[var(--color-muted-foreground)]">Keine Deployments erfasst.</p>;
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">Keine Deployments erfasst.</p>
+    );
   }
   return (
     <ul className="space-y-1.5">
@@ -520,9 +572,7 @@ function MetricWidget({
   label: string;
 }) {
   const value = dailyValue(data.metrics ?? [], metric);
-  return (
-    <Stat label={label} value={value === null ? '—' : formatMinutes(value)} hint="heute" />
-  );
+  return <Stat label={label} value={value === null ? '—' : formatMinutes(value)} hint="heute" />;
 }
 
 function BrowserWidget({ data }: { data: DashboardData }) {
@@ -548,7 +598,9 @@ function BrowserWidget({ data }: { data: DashboardData }) {
 function MediaWidget({ data }: { data: DashboardData }) {
   const media = data.media ?? [];
   if (media.length === 0) {
-    return <p className="text-xs text-[var(--color-muted-foreground)]">Keine Medienaktivität erfasst.</p>;
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">Keine Medienaktivität erfasst.</p>
+    );
   }
   return (
     <ul className="space-y-1">
@@ -557,7 +609,9 @@ function MediaWidget({ data }: { data: DashboardData }) {
           <Badge tone="outline">{item.kind}</Badge>
           <span className="truncate">{item.title}</span>
           {item.durationEstimated ? (
-            <span className="shrink-0 text-[10px] text-[var(--color-muted-foreground)]">geschätzt</span>
+            <span className="shrink-0 text-[10px] text-[var(--color-muted-foreground)]">
+              geschätzt
+            </span>
           ) : null}
         </li>
       ))}
@@ -613,10 +667,16 @@ function NotesWidget({ data }: { data: DashboardData }) {
 function HabitsWidget({ data }: { data: DashboardData }) {
   const habits = (data.habits ?? []).filter((habit) => habit.active);
   const today = toDayKey(new Date());
-  const done = new Set((data.habitEntries ?? []).filter((entry) => entry.date === today).map((e) => e.habitId));
+  const done = new Set(
+    (data.habitEntries ?? []).filter((entry) => entry.date === today).map((e) => e.habitId),
+  );
 
   if (habits.length === 0) {
-    return <p className="text-xs text-[var(--color-muted-foreground)]">Noch keine Gewohnheiten angelegt.</p>;
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        Noch keine Gewohnheiten angelegt.
+      </p>
+    );
   }
   return (
     <ul className="space-y-1.5">
@@ -651,7 +711,9 @@ function GoalsWidget({ data }: { data: DashboardData }) {
               <span className="truncate">{goal.title}</span>
               {percent !== null ? <span className="shrink-0 tabular-nums">{percent} %</span> : null}
             </div>
-            {percent !== null ? <Progress value={percent} tone="primary" label={goal.title} /> : null}
+            {percent !== null ? (
+              <Progress value={percent} tone="primary" label={goal.title} />
+            ) : null}
           </li>
         );
       })}
@@ -662,7 +724,10 @@ function GoalsWidget({ data }: { data: DashboardData }) {
 function ConnectorErrorsWidget() {
   const { connectorAccounts } = useLifeOs();
   const failing = connectorAccounts.filter(
-    (account) => account.status === 'error' || account.status === 'expired' || account.status === 'rate-limited',
+    (account) =>
+      account.status === 'error' ||
+      account.status === 'expired' ||
+      account.status === 'rate-limited',
   );
   if (failing.length === 0) {
     return (
@@ -694,7 +759,9 @@ function SyncStatusWidget() {
   const conflicts = useCollection('conflicts', { limit: 100 });
 
   const pending = (outbox.data ?? []).filter((entry) => entry.status !== 'sent').length;
-  const unresolved = (conflicts.data ?? []).filter((entry) => entry.resolution === 'unresolved').length;
+  const unresolved = (conflicts.data ?? []).filter(
+    (entry) => entry.resolution === 'unresolved',
+  ).length;
 
   return (
     <div className="space-y-2 text-xs">
@@ -724,7 +791,9 @@ function SummaryWidget({ data }: { data: DashboardData }) {
   const lines = [
     `${agenda.events.length} Termin(e), davon ${agenda.conflicts.length} Konflikt(e).`,
     `${stats.open} offene Aufgaben, ${stats.overdue} überfällig, ${stats.completedToday} heute erledigt.`,
-    calories === null ? 'Noch keine Ernährungswerte erfasst.' : `${formatNumber(calories)} kcal erfasst.`,
+    calories === null
+      ? 'Noch keine Ernährungswerte erfasst.'
+      : `${formatNumber(calories)} kcal erfasst.`,
   ];
 
   return (

@@ -101,7 +101,11 @@ export interface PlatformBridge {
   indexDirectory(root: string, options?: IndexOptions): Promise<VaultIndexResult>;
 
   readTextFile(path: string): Promise<string>;
-  writeTextFile(path: string, contents: string, options?: WriteFileOptions): Promise<WriteFileResult>;
+  writeTextFile(
+    path: string,
+    contents: string,
+    options?: WriteFileOptions,
+  ): Promise<WriteFileResult>;
   fileChecksum(path: string): Promise<string | null>;
 
   /** Reveal a file in the OS file manager / open with the default app. */

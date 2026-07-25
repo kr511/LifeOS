@@ -89,7 +89,11 @@ export function isAllowedRedirect(redirectUri: string, allowedOrigins: string[])
   } catch {
     return false;
   }
-  if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+  if (
+    parsed.protocol !== 'https:' &&
+    parsed.hostname !== 'localhost' &&
+    parsed.hostname !== '127.0.0.1'
+  ) {
     // Desktop deep links are the one non-https exception we allow.
     if (parsed.protocol !== 'lifeos:') return false;
   }
