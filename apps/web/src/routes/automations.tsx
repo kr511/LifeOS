@@ -1,7 +1,7 @@
 import type { Automation } from '@lifeos/schemas';
 import { AutomationEngine, isDue } from '@lifeos/agents';
 import { Badge, Button, GlassPanel, StatusDot, Switch } from '@lifeos/ui';
-import { Play, Zap } from 'lucide-react';
+import { Bell, Play, Zap } from 'lucide-react';
 import * as React from 'react';
 import { formatRelative } from '../lib/format.js';
 import { useCollection, useInvalidate } from '../lib/hooks.js';
@@ -20,6 +20,10 @@ export function AutomationsRoute() {
   const automations = useCollection('automations', { limit: 100 });
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [notificationPermission, setNotificationPermission] = React.useState<string>(() =>
+    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
+  );
+  const notificationsBlocked = notificationPermission === 'default';
 
   const engine = React.useMemo(
     () =>
@@ -73,7 +77,33 @@ export function AutomationsRoute() {
         <p className="text-sm text-[var(--color-muted-foreground)]">
           Regelbasiert, ohne KI und ohne Netzwerkzugriff. Standardmäßig sind alle deaktiviert.
         </p>
+        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+          LifeOS hat keinen Server: Aktivierte Automatisierungen werden jede Minute geprüft, solange
+          die App geöffnet ist. Ein verpasster Zeitpunkt wird beim nächsten Start nachgeholt.
+        </p>
       </header>
+
+      {notificationsBlocked ? (
+        <GlassPanel intensity="subtle" className="flex flex-wrap items-center gap-2 p-3 text-xs">
+          <Bell className="size-4 shrink-0" />
+          <span className="text-[var(--color-muted-foreground)]">
+            Briefings und Fehlermeldungen können als Systembenachrichtigung erscheinen. Dafür fehlt
+            noch deine Erlaubnis.
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            onClick={() => {
+              void Notification.requestPermission().then((permission) =>
+                setNotificationPermission(permission),
+              );
+            }}
+          >
+            Erlauben
+          </Button>
+        </GlassPanel>
+      ) : null}
 
       {message ? (
         <GlassPanel intensity="subtle" className="p-3 text-xs" role="status">

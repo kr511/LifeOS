@@ -10,12 +10,20 @@ use std::path::PathBuf;
 
 use lifeos_store::Store;
 use parking_lot::Mutex;
+use std::sync::Arc;
+
+use crate::receiver::{Capture, ReceiverHandle};
 
 pub struct AppState {
     store: Mutex<Option<Store>>,
     granted_roots: Mutex<Vec<String>>,
     watchers: Mutex<HashMap<String, notify::RecommendedWatcher>>,
     data_dir: PathBuf,
+    receiver: Mutex<Option<ReceiverHandle>>,
+    /// Pairing token for the browser extension, generated once per install.
+    receiver_token: Mutex<Option<String>>,
+    /// Captures received while the UI was not listening.
+    captures: Arc<Mutex<Vec<Capture>>>,
 }
 
 impl AppState {
@@ -25,7 +33,68 @@ impl AppState {
             granted_roots: Mutex::new(Vec::new()),
             watchers: Mutex::new(HashMap::new()),
             data_dir,
+            receiver: Mutex::new(None),
+            receiver_token: Mutex::new(None),
+            captures: Arc::new(Mutex::new(Vec::new())),
         }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Browser extension receiver                                        */
+    /* ---------------------------------------------------------------- */
+
+    /// The pairing token, persisted so it survives a restart — otherwise the
+    /// user would have to re-pair the extension on every launch.
+    pub fn receiver_token(&self) -> String {
+        let mut guard = self.receiver_token.lock();
+        if let Some(token) = guard.as_ref() {
+            return token.clone();
+        }
+        let stored = self
+            .with_store(|store| store.get_meta("receiver:token"))
+            .ok()
+            .flatten();
+        let token = stored.unwrap_or_else(|| {
+            let fresh = crate::receiver::generate_token();
+            let _ = self.with_store(|store| store.set_meta("receiver:token", &fresh));
+            fresh
+        });
+        *guard = Some(token.clone());
+        token
+    }
+
+    pub fn set_receiver(&self, handle: ReceiverHandle) {
+        let mut guard = self.receiver.lock();
+        if let Some(previous) = guard.take() {
+            previous.stop();
+        }
+        *guard = Some(handle);
+    }
+
+    pub fn stop_receiver(&self) -> bool {
+        match self.receiver.lock().take() {
+            Some(handle) => {
+                handle.stop();
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn receiver_running(&self) -> bool {
+        self.receiver.lock().is_some()
+    }
+
+    pub fn receiver_port(&self) -> u16 {
+        self.receiver
+            .lock()
+            .as_ref()
+            .map(|handle| handle.port)
+            .unwrap_or(crate::receiver::DEFAULT_PORT)
+    }
+
+    pub fn capture_queue(&self) -> Arc<Mutex<Vec<Capture>>> {
+        self.captures.clone()
     }
 
     pub fn database_path(&self) -> PathBuf {

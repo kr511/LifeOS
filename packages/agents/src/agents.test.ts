@@ -11,12 +11,15 @@ import { AGENT_TOOLS, getTool, TOOL_MAP } from './tools.js';
 import { AuditLogger, ConfirmationQueue } from './audit.js';
 import { buildAgentContext, buildPrompt } from './context-builder.js';
 import {
+  budgetMonthKey,
   checkBudget,
   createProvider,
   estimateCostUsd,
   ManualClipboardProvider,
+  spendThisMonth,
 } from './providers.js';
 import { AutomationEngine, DEFAULT_AUTOMATIONS, isDue } from './automations.js';
+import { AgentRuntime, IMPLEMENTED_TOOL_IDS } from './runtime.js';
 
 const settings = {
   mode: 'openai-api' as const,
@@ -24,6 +27,7 @@ const settings = {
   model: 'gpt-4o-mini',
   monthlyBudgetUsd: 5,
   spentThisMonthUsd: 0,
+  budgetMonth: budgetMonthKey(),
   warnAboveUsd: 1,
   localModelEndpoint: null,
 };
@@ -370,5 +374,122 @@ describe('automations', () => {
     // The point of the test: running again must not create the tasks twice.
     const second = await engine.run(rule);
     expect(second.producedEntities).toHaveLength(0);
+  });
+});
+
+describe('budget month rollover', () => {
+  it('ignores spend stamped with a previous month', () => {
+    const stale = { ...settings, spentThisMonthUsd: 4.9, budgetMonth: '2020-01' };
+    expect(spendThisMonth(stale)).toBe(0);
+    // With the stale counter ignored, the full budget is available again.
+    expect(checkBudget(stale, 1000, 500).allowed).toBe(true);
+  });
+
+  it('counts spend stamped with the current month', () => {
+    const current = { ...settings, spentThisMonthUsd: 4.9, budgetMonth: budgetMonthKey() };
+    expect(spendThisMonth(current)).toBeCloseTo(4.9);
+    expect(checkBudget(current, 1_000_000, 100_000).allowed).toBe(false);
+  });
+});
+
+describe('agent runtime', () => {
+  const planner = getAgent('daily-planner')!;
+
+  function makeRuntime(options: { approve: boolean } = { approve: true }) {
+    const store = new MemoryStore();
+    const confirmations: string[] = [];
+    const runtime = new AgentRuntime({
+      store,
+      audit: new AuditLogger(store),
+      confirm: async (request) => {
+        confirmations.push(request.action);
+        return options.approve;
+      },
+    });
+    return { store, runtime, confirmations };
+  }
+
+  it('refuses a tool outside the agent allow-list and still audits it', async () => {
+    const { store, runtime } = makeRuntime();
+    await store.init();
+
+    const outcome = await runtime.execute(planner, { toolId: 'email.send' });
+    expect(outcome.status).toBe('denied');
+
+    const log = await store.list('auditLogs', { limit: 10 });
+    expect(log).toHaveLength(1);
+    expect(log[0]?.outcome).toBe('denied');
+    expect(log[0]?.actor).toBe('daily-planner');
+  });
+
+  it('refuses an unknown tool id', async () => {
+    const { runtime } = makeRuntime();
+    const outcome = await runtime.execute(planner, { toolId: 'does.not.exist' });
+    expect(outcome.status).toBe('denied');
+  });
+
+  it('runs a read tool without asking for confirmation', async () => {
+    const { store, runtime, confirmations } = makeRuntime();
+    await store.init();
+
+    const outcome = await runtime.execute(planner, { toolId: 'tasks.list' });
+    expect(outcome.status).toBe('ok');
+    expect(confirmations).toHaveLength(0);
+  });
+
+  it('changes nothing when the user declines a confirmed action', async () => {
+    const store = new MemoryStore();
+    await store.init();
+    const runtime = new AgentRuntime({
+      store,
+      audit: new AuditLogger(store),
+      confirm: async () => false,
+    });
+    // A planner cannot create tasks; the automation agent can.
+    const executor = { ...planner, maxPermissionLevel: 'execute-with-confirmation' as const,
+      allowedTools: [...planner.allowedTools, 'tasks.create'] };
+
+    const outcome = await runtime.execute(executor, {
+      toolId: 'tasks.create',
+      input: { title: 'Sollte nicht entstehen' },
+    });
+    expect(outcome.status).toBe('cancelled');
+    expect(await store.count('tasks')).toBe(0);
+
+    const log = await store.list('auditLogs', { limit: 10 });
+    expect(log[0]?.requiredConfirmation).toBe(true);
+    expect(log[0]?.confirmedByUser).toBe(false);
+  });
+
+  it('creates the task once the user approves, and records the approval', async () => {
+    const { store, runtime } = makeRuntime({ approve: true });
+    await store.init();
+    const executor = { ...planner, maxPermissionLevel: 'execute-with-confirmation' as const,
+      allowedTools: [...planner.allowedTools, 'tasks.create'] };
+
+    const outcome = await runtime.execute(executor, {
+      toolId: 'tasks.create',
+      input: { title: 'Vom Agenten angelegt' },
+    });
+    expect(outcome.status).toBe('ok');
+
+    const tasks = await store.list('tasks', { limit: 10 });
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]?.title).toBe('Vom Agenten angelegt');
+
+    const log = await store.list('auditLogs', { limit: 10 });
+    expect(log[0]?.confirmedByUser).toBe(true);
+    expect(log[0]?.outcome).toBe('success');
+  });
+
+  it('reports which of an agent tools are reachable and implemented', () => {
+    const { runtime } = makeRuntime();
+    const available = runtime.availableTools(planner);
+    expect(available.length).toBeGreaterThan(0);
+    expect(available.every((entry) => entry.allowed)).toBe(true);
+  });
+
+  it('never exposes a money-moving tool', () => {
+    expect(IMPLEMENTED_TOOL_IDS.some((id) => /transfer|pay|payment/i.test(id))).toBe(false);
   });
 });

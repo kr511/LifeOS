@@ -13,6 +13,7 @@ interface RawEnv {
   VITE_GOOGLE_CLIENT_ID?: string;
   VITE_GOOGLE_REDIRECT_URI?: string;
   VITE_GITHUB_CLIENT_ID?: string;
+  VITE_SPOTIFY_CLIENT_ID?: string;
   VITE_FEATURE_FLAGS?: string;
   VITE_EDGE_FUNCTIONS_URL?: string;
 }
@@ -31,6 +32,9 @@ export const env = {
     clean(raw.VITE_GOOGLE_REDIRECT_URI) ||
     (typeof window !== 'undefined' ? `${window.location.origin}/oauth/callback/google` : ''),
   githubClientId: clean(raw.VITE_GITHUB_CLIENT_ID),
+  spotifyClientId: clean(raw.VITE_SPOTIFY_CLIENT_ID),
+  spotifyRedirectUri:
+    typeof window !== 'undefined' ? `${window.location.origin}/oauth/callback/spotify` : '',
   featureFlags: clean(raw.VITE_FEATURE_FLAGS)
     .split(',')
     .map((flag) => flag.trim())
@@ -42,6 +46,7 @@ export const env = {
 
 export const cloudConfigured = Boolean(env.supabaseUrl && env.supabaseAnonKey);
 export const googleConfigured = Boolean(env.googleClientId && env.googleRedirectUri);
+export const spotifyConfigured = Boolean(env.spotifyClientId);
 
 /** Only set when an edge function is deployed to hold the client secret. */
 export const googleTokenExchangeUrl = env.edgeFunctionsUrl
@@ -83,6 +88,20 @@ export function configurationStatus(): ConfigStatus[] {
       label: 'GitHub',
       configured: true,
       hint: 'Benötigt keine Konfiguration: Personal Access Token wird direkt in der App hinterlegt.',
+    },
+    {
+      key: 'spotify',
+      label: 'Spotify (OAuth)',
+      configured: spotifyConfigured,
+      hint: spotifyConfigured
+        ? 'OAuth-Client konfiguriert. Spotify nutzt PKCE ohne Client Secret.'
+        : 'Nicht konfiguriert — App im Spotify-Dashboard anlegen und VITE_SPOTIFY_CLIENT_ID eintragen.',
+    },
+    {
+      key: 'token-connectors',
+      label: 'Vercel, Supabase, Telegram, Discord, Steam',
+      configured: true,
+      hint: 'Benötigen keine Konfiguration: Token bzw. API-Key werden direkt in der App hinterlegt.',
     },
   ];
 }

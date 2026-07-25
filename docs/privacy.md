@@ -128,6 +128,16 @@ auch die Fähigkeit in LifeOS ab.
 Ziel ist ausschließlich `localhost`. Eine entfernte Adresse im Einstellungsfeld
 wird abgelehnt, nicht vertraut.
 
+Zusätzlich braucht die Erweiterung einen **Kopplungstoken**, den die
+Desktop-App unter *Integrationen → Browser-Erweiterung* anzeigt. Ohne ihn
+nimmt der Empfänger nichts an — eine Erweiterung, die nie gekoppelt wurde,
+kann nichts liefern, auch nicht von diesem Gerät aus. Der Token bleibt lokal
+und wird nicht synchronisiert.
+
+Browserverlauf ist eine der dauerhaft gesperrten Kategorien: Es gibt in
+Supabase keine Tabelle dafür, also kann er auch bei eingeschaltetem Cloud-Sync
+nirgendwohin.
+
 ## Verifizierbar
 
 * `packages/sync/src/sync.test.ts` — gesperrte Entitäten, Redaction, Scopes
@@ -135,3 +145,8 @@ wird abgelehnt, nicht vertraut.
 * `apps/web/e2e/lifeos.spec.ts` — Datenschutz-Center, Export, deaktivierter
   Sync ohne Projekt
 * `apps/desktop/crates/lifeos-indexer` — Pfad-Guard gegen Traversal
+* `apps/desktop/src-tauri/src/receiver.rs` — Ablehnung ohne Token, mit falschem
+  Token und von einer gewöhnlichen Webseite
+* `apps/desktop/src-tauri/src/net.rs` — Host-Allowlist, auch über Umleitungen
+* `packages/connectors/src/connectors/connectors.test.ts` — Browserdaten
+  ausschließlich `local-only`, Discord ohne User-Token, OAuth-`state`-Prüfung

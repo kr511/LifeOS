@@ -19,7 +19,7 @@
 | Jeder Datensatz zeigt seinen Datenschutzstatus | ✅ | `PrivacyBadge` überall; Datenschutz-Center |
 | Connectoren testbar und trennbar | ✅ | „Verbindung testen" und „Trennen" mit optionaler Datenlöschung |
 | Keine Secrets im Repository | ✅ | `.env.example` leer; `.gitignore`; ESLint-Regel gegen Storage |
-| Tests für Kernlogik und kritische Flows | ✅ | 186 Vitest, 37 Cargo, 31 Playwright |
+| Tests für Kernlogik und kritische Flows | ✅ | 255 Vitest, 47 Cargo, 49 Playwright |
 | README und Setup-Anleitung vollständig | ✅ | `README.md` und `docs/` |
 
 ### Was in Phase 1 wirklich funktioniert
@@ -38,6 +38,75 @@
 * Berechtigungsmodell, Audit-Log und Bestätigungsdialog — die Grundlage, die
   vor den Agenten da sein muss
 
+
+## Phase 2 — abgeschlossen
+
+| Vorhaben | Stand | Nachweis |
+| --- | --- | --- |
+| Gmail: Kopfdaten synchronisieren, Volltext auf Anfrage, Antwort als Entwurf | ✅ | `GmailConnector`, Pull mit `format=metadata`, `load-body` und `create-draft` nur nach Bestätigung |
+| Vercel: Projekte, Deployments, Buildfehler | ✅ | `VercelConnector` gegen `/v9/projects`, `/v6/deployments`, Build-Logs nur bei Fehlern |
+| Supabase-Management: eigene Projekte und Zustand | ✅ | `SupabaseConnector` gegen die Management-API |
+| Telegram-Bot | ✅ | `TelegramConnector` über die offizielle Bot-API, `sendMessage` nur nach Bestätigung |
+| Discord-Bot | ✅ | `DiscordConnector`, ausschließlich Bot-Token, keine Kanäle bis sie benannt werden |
+| Browser-Erweiterung vollständig angebunden | ✅ | Loopback-Empfänger in Rust, Kopplungstoken, Ingest über den Connector |
+| Daily Briefing als echte Benachrichtigung | ✅ | Automatisierungs-Scheduler in `LifeOsProvider`, Systembenachrichtigung nach Freigabe |
+| Obsidian-Daily-Note automatisiert | ✅ | `write-daily-note` über `runConnectorAction`, überschreibt nie eine bestehende Datei |
+
+**Was der Empfänger tatsächlich prüft** — drei Schichten, alle drei müssen
+zutreffen, bevor eine Erfassung angenommen wird:
+
+1. der Kopplungstoken im Header `X-LifeOS-Token`,
+2. ein `Origin` aus `chrome-extension://` oder `moz-extension://`,
+3. eine Bindung ausschließlich an `127.0.0.1`.
+
+Sechs Rust-Tests decken genau diese Fälle ab, inklusive der Ablehnung einer
+gewöhnlichen Webseite mit korrektem Token.
+
+## Phase 3 — abgeschlossen
+
+| Vorhaben | Stand | Nachweis |
+| --- | --- | --- |
+| YouTube über die offizielle Data API | ✅ | Abos, Likes, Playlists — mit dem ausdrücklichen Hinweis, dass es keine Wiedergabeverlauf-API gibt |
+| Spotify: Profil, zuletzt gehört, Playlists | ✅ | PKCE ohne Client Secret; „zuletzt gehört" ist bei 50 Titeln gedeckelt und sagt das |
+| Steam: Bibliothek, Spielzeit, Achievements | ✅ | Erkennt ein privates Profil und meldet es, statt Nullen zu zeigen |
+| PayPal | ⚠️ Import | Es gibt keine kostenlose Lese-API für Privatkonten; der CSV-Import des eigenen Aktivitätsberichts ist der ehrliche Weg |
+| Netflix | ⚠️ Import | Kein offizieller API-Zugang; nur der eigene Verlaufsexport |
+| Yazio | ⚠️ Import | CSV-Import plus experimenteller Adapter hinter dem Feature-Flag; das Passwort wird nie gespeichert |
+| Berichte: Wochen- und Monatsauswertung | ✅ | Route `/reports`, `buildPeriodReport`, Markdown-Export in den Vault |
+
+## Phase 4 — abgeschlossen
+
+| Vorhaben | Stand | Nachweis |
+| --- | --- | --- |
+| Agenten-Laufzeit mit echter Werkzeugausführung | ✅ | `AgentRuntime`: Berechtigung → Bestätigung → Ausführung → Audit, in dieser Reihenfolge |
+| OpenAI-API-Modus mit hartem Budgetlimit | ✅ | Schlüssel im Secret Store, Vorabschätzung, Verweigerung statt Warnung bei erschöpftem Budget, monatliche Zurücksetzung |
+| Ähnlichkeitssuche ohne Pflichtkosten | ✅ | Lokale Hash-N-Gramm-Vektoren, hybrides Ranking per Reciprocal Rank Fusion |
+| Korrelationen zwischen Domänen | ✅ | `findCorrelations`, Widget auf „Heute" und Panel im Bericht |
+| KI-Automatisierungen nur nach sichtbarer Freigabe | ✅ | `requiresAi` + `aiApproved`; ohne Freigabe lässt sich die Regel nicht einmal einschalten |
+
+### Was die Agenten-Laufzeit wirklich tut
+
+Ausgeführt wird immer über `AgentRuntime.execute`. Vier Schritte, keiner
+überspringbar:
+
+1. Werkzeug aus dem Katalog auflösen — eine unbekannte ID wird abgelehnt.
+2. `checkPermission` prüft Stufe, Datenbereich und Freigabeliste.
+3. Alles mit Außenwirkung fragt vorher, mit einer Vorschau des konkreten Inhalts.
+4. Ein Audit-Eintrag entsteht in jedem Fall — auch bei Ablehnung und Abbruch.
+
+Ein Sprachmodell führt nichts aus. Es kann vorschlagen; der Vorschlag muss
+durch dieselbe Kette, um irgendeine Wirkung zu haben.
+
+### Was die Ähnlichkeitssuche kann und was nicht
+
+Der kostenlose Modus vergleicht gehashte Zeichen-N-Gramme. Er findet
+Tippfehler, Beugungen und Komposita: „Ernährungsplan" findet „Ernährung",
+„Kalorein" findet „Kalorien". Bedeutung versteht er nicht — „Auto" findet
+nicht „Fahrzeug". Das ist im UI so formuliert und in `semantic.test.ts` als
+Zusicherung festgehalten, damit die Beschreibung nicht später zur Werbung
+wird. Echte Bedeutungssuche bräuchte einen Embedding-Dienst; die Schnittstelle
+dafür existiert (`ApiEmbeddingProvider`), ist aber optional und kostet Geld.
+
 ## Bekannte Einschränkungen
 
 Ehrlich benannt, statt in Release Notes zu verschwinden:
@@ -52,47 +121,35 @@ Ehrlich benannt, statt in Release Notes zu verschwinden:
 3. **Kein Live-Push aus der Cloud.** Realtime ist in der Datenbank
    vorbereitet, aber die App zieht bislang beim Sync. Für zwei Geräte ist das
    ausreichend.
-4. **Browser-Erweiterung braucht einen Empfänger.** Die Erweiterung ist
-   vollständig, aber der `/api/extension/capture`-Endpunkt in der Desktop-App
-   gehört zu Phase 2. Bis dahin puffert die Erweiterung lokal.
+4. **Automatisierungen laufen nur, solange die App offen ist.** LifeOS hat
+   keinen Server. Der Scheduler prüft jede Minute; ein verpasster Zeitpunkt
+   wird beim nächsten Start nachgeholt. Das steht so auch im UI.
 5. **Sync-Engine ohne Live-Test gegen ein echtes Projekt.** Logik, Migrationen
    und RLS sind vorhanden und getestet, aber ein Durchlauf gegen eine echte
    Supabase-Instanz stand hier nicht zur Verfügung.
 6. **Konfliktlösung noch ohne eigene UI.** Konflikte werden erkannt,
    gespeichert und gezählt; das Auflösen ist bislang nur über die API möglich.
-7. **Agenten sind Verträge, keine Ausführung.** Berechtigungen, Werkzeuge,
-   Kontextaufbau und der kostenlose Zwischenablage-Modus funktionieren. Die
-   eigentliche Agenten-Schleife gehört zu Phase 4.
+7. **Vier Werkzeuge sind deklariert, aber nicht implementiert.**
+   `email.send`, `calendar.write`, `files.write` und `finance.export` haben
+   keinen Handler, weil die zugehörigen Connectoren noch keinen Schreibpfad
+   anbieten. Die Laufzeit meldet „nicht implementiert" und das UI schaltet den
+   Knopf ab — ein Handler, der still nichts tut, wäre schlechter als keiner.
+8. **Kein Connector wurde gegen echte Zugangsdaten getestet.** Alle Aufrufe
+   folgen der dokumentierten API, die Antwortformen sind aus den offiziellen
+   Referenzen übernommen, und Fehler werden sichtbar gemeldet. Ein Durchlauf
+   mit echten Konten stand hier nicht zur Verfügung.
+9. **Vektorindex lebt im Arbeitsspeicher.** Er wird auf Knopfdruck gebaut und
+   ist nach einem Neuladen wieder weg. Für einige tausend Objekte dauert das
+   unter einer Sekunde; Persistenz wäre eine Optimierung, keine Voraussetzung.
 
-## Phase 2
+## Was danach sinnvoll wäre
 
-* Gmail — Kopfdaten synchronisieren, Volltext auf Anfrage, Antworten als Entwurf
-* Vercel — Projekte, Deployments, Buildfehler
-* Supabase-Management — eigene Projekte und deren Zustand
-* Browser-Erweiterung vollständig anbinden (Empfänger in der Desktop-App)
-* Telegram-Bot — schnelle Eingaben, Erinnerungen
-* Discord-Bot — markierte Nachrichten, Kanalzusammenfassungen
-* Daily Briefing als echte Benachrichtigung
-* Obsidian-Daily-Note-Ausgabe automatisiert
-* UI zur Konfliktlösung
-
-## Phase 3
-
-* PayPal — falls eine kostenlose API-Variante praktikabel wird
-* YouTube — Abos, Playlists, Likes über die offizielle Data API
-* Spotify — Profil, zuletzt gehört, Playlists
-* Steam — Bibliothek, Spielzeit, Achievements
-* Yazio-Import ausbauen, experimenteller Adapter hinter dem Flag
-* Netflix-Import verfeinern
-* Berichte und Analytics: Wochen- und Monatsauswertungen
-
-## Phase 4
-
-* OpenAI-API-Modus mit hartem Budgetlimit (Grundlage steht)
-* Die fünfzehn Agenten tatsächlich ausführen
-* Semantische Suche als zusätzliches Ranking-Signal — ohne Pflichtkosten
-* Korrelationen zwischen Domänen (Schlaf ↔ Produktivität, Training ↔ Stimmung)
-* Erweiterte Automatisierungen, KI-gestützt nur nach sichtbarer Freigabe
+* Konfliktlösungs-UI, damit Punkt 6 verschwindet
+* Realtime-Push statt Pull beim Sync
+* Schreibpfade für Kalender und E-Mail, damit die vier fehlenden Werkzeuge
+  echte Handler bekommen
+* Persistenter Vektorindex im SQLite-Store
+* Windows-CI, die den Installer tatsächlich baut und signiert
 
 ## Leitplanken für jede weitere Phase
 

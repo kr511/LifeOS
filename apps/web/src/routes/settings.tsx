@@ -1,15 +1,18 @@
 import { FEATURE_FLAGS, type AiMode, type ThemeMode } from '@lifeos/schemas';
+import { spendThisMonth } from '@lifeos/agents';
 import { Badge, Button, GlassPanel, Input, Label, Select, StatusDot, Switch } from '@lifeos/ui';
 import { Cog, Sparkles } from 'lucide-react';
 import * as React from 'react';
 import { configurationStatus } from '../lib/env.js';
 import { useLifeOs } from '../lib/lifeos.js';
+import { OPENAI_KEY_REF } from '../lib/secret-refs.js';
 
 export function SettingsRoute() {
   const {
     settings,
     updateSettings,
     store,
+    secrets,
     isDesktop,
     enableDemoMode,
     disableDemoMode,
@@ -18,6 +21,7 @@ export function SettingsRoute() {
   } = useLifeOs();
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [apiKey, setApiKey] = React.useState('');
   const config = React.useMemo(() => configurationStatus(), []);
 
   const toggleFlag = (flag: string) => {
@@ -117,6 +121,61 @@ export function SettingsRoute() {
 
         {settings.ai.mode === 'openai-api' ? (
           <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1 sm:col-span-2">
+              <Label htmlFor="ai-key">OpenAI API-Schlüssel</Label>
+              <div className="flex gap-1.5">
+                <Input
+                  id="ai-key"
+                  type="password"
+                  autoComplete="off"
+                  placeholder={settings.ai.apiKeyRef ? '•••••••• hinterlegt' : 'sk-…'}
+                  value={apiKey}
+                  onChange={(event) => setApiKey(event.target.value)}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!apiKey.trim() || busy}
+                  onClick={() => {
+                    const value = apiKey.trim();
+                    setApiKey('');
+                    void (async () => {
+                      await secrets.set(OPENAI_KEY_REF, value, {
+                        label: 'OpenAI API-Schlüssel',
+                        connectorId: 'openai',
+                      });
+                      await updateSettings({
+                        ai: { ...settings.ai, apiKeyRef: OPENAI_KEY_REF },
+                      });
+                      setMessage('Schlüssel gespeichert.');
+                    })();
+                  }}
+                >
+                  Speichern
+                </Button>
+                {settings.ai.apiKeyRef ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                      void (async () => {
+                        await secrets.delete(OPENAI_KEY_REF);
+                        await updateSettings({ ai: { ...settings.ai, apiKeyRef: null } });
+                        setMessage('Schlüssel gelöscht.');
+                      })();
+                    }}
+                  >
+                    Löschen
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                {isDesktop
+                  ? 'Wird im Schlüsselbund des Betriebssystems abgelegt.'
+                  : 'Wird im Browser nur für diese Sitzung im Arbeitsspeicher gehalten — nach dem Neuladen ist er weg. Für dauerhafte Ablage die Desktop-App verwenden.'}
+              </p>
+            </div>
             <div className="space-y-1">
               <Label htmlFor="ai-model">Modell</Label>
               <Input
@@ -147,7 +206,8 @@ export function SettingsRoute() {
             <p className="sm:col-span-2 text-[11px] text-[var(--color-warning)]">
               Der API-Modus verursacht echte Kosten. LifeOS sendet niemals im Hintergrund: jede
               Anfrage startest du selbst, und bei erschöpftem Budget wird sie verweigert statt
-              ausgeführt. Bisher verbraucht: {settings.ai.spentThisMonthUsd.toFixed(4)} USD.
+              ausgeführt. Diesen Monat verbraucht: {spendThisMonth(settings.ai).toFixed(4)} USD von{' '}
+              {settings.ai.monthlyBudgetUsd.toFixed(2)} USD.
             </p>
           </div>
         ) : null}
@@ -184,6 +244,7 @@ export function SettingsRoute() {
                 </span>
               </span>
               <Switch
+                aria-label={FLAG_LABELS[flag] ?? key}
                 checked={settings.featureFlags.includes(flag)}
                 onCheckedChange={() => toggleFlag(flag)}
               />
@@ -251,13 +312,14 @@ export function SettingsRoute() {
 
 const FLAG_LABELS: Record<string, string> = {
   'yazio-experimental': 'Yazio: experimenteller Adapter',
-  'semantic-search': 'Semantische Suche',
+  'semantic-search': 'Ähnlichkeitssuche (Vektoren)',
   'ai-api-mode': 'KI-API-Modus',
 };
 
 const FLAG_DESCRIPTIONS: Record<string, string> = {
   'yazio-experimental':
     'Instabil und ohne offizielle API. Das Yazio-Passwort wird niemals gespeichert; die App funktioniert vollständig ohne diesen Adapter.',
-  'semantic-search': 'Optionale Embedding-Suche. Kann je nach Anbieter Kosten verursachen.',
+  'semantic-search':
+    'Ergänzt die Stichwortsuche um Vektor-Ähnlichkeit. Der lokale Modus ist kostenlos und offline, findet aber nur ähnliche Schreibweisen — keine Bedeutung. Ein API-Modus mit echten Embeddings wäre kostenpflichtig.',
   'ai-api-mode': 'Blendet den kostenpflichtigen OpenAI-Connector in den Integrationen ein.',
 };

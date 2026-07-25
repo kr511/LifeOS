@@ -49,6 +49,13 @@ export const CAPABILITY_DESCRIPTORS: CapabilityDescriptor[] = [
 export interface ExtensionSettings {
   /** Local LifeOS endpoint. Only localhost is accepted. */
   endpoint: string;
+  /**
+   * Pairing token issued by the desktop app's receiver.
+   *
+   * Without it the receiver rejects every request, so an extension that has
+   * not been paired cannot deliver anything — even from this machine.
+   */
+  pairingToken: string;
   enabled: Record<Capability, boolean>;
   /** Domains that are never reported, whatever the capability. */
   blocklist: string[];
@@ -56,8 +63,11 @@ export interface ExtensionSettings {
   autoCollectHistory: boolean;
 }
 
+export const DEFAULT_PORT = 41789;
+
 export const DEFAULT_SETTINGS: ExtensionSettings = {
-  endpoint: 'http://127.0.0.1:5173',
+  endpoint: `http://127.0.0.1:${DEFAULT_PORT}`,
+  pairingToken: '',
   enabled: { tabs: false, bookmarks: false, history: false, downloads: false },
   blocklist: ['localhost', '127.0.0.1'],
   autoCollectHistory: false,
@@ -114,6 +124,35 @@ export interface CapturePayload {
   selection?: string | null;
 }
 
+/**
+ * Check that the receiver is up and the pairing token is accepted.
+ *
+ * Sends no captured data — it exists so the user can tell "LifeOS is closed"
+ * apart from "the token is wrong" without having to browse somewhere first.
+ */
+export async function pingLifeOs(
+  settings: ExtensionSettings,
+): Promise<{ ok: boolean; message: string }> {
+  if (!isLocalEndpoint(settings.endpoint)) {
+    return { ok: false, message: 'Nur lokale Adressen (localhost) sind erlaubt.' };
+  }
+  if (!settings.pairingToken) {
+    return { ok: false, message: 'Kein Kopplungstoken hinterlegt.' };
+  }
+  try {
+    const response = await fetch(`${settings.endpoint.replace(/\/$/, '')}/api/extension/ping`, {
+      headers: { 'X-LifeOS-Token': settings.pairingToken },
+    });
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, message: 'Token wurde abgelehnt. In LifeOS erneut kopieren.' };
+    }
+    if (!response.ok) return { ok: false, message: `LifeOS antwortete mit ${response.status}.` };
+    return { ok: true, message: 'Verbunden — LifeOS akzeptiert diese Erweiterung.' };
+  } catch {
+    return { ok: false, message: 'LifeOS ist nicht erreichbar. Läuft die Desktop-App?' };
+  }
+}
+
 /** Post a capture to the local LifeOS instance. */
 export async function sendToLifeOs(
   settings: ExtensionSettings,
@@ -125,13 +164,28 @@ export async function sendToLifeOs(
   if (isBlocked(payload.url, settings.blocklist)) {
     return { ok: false, message: 'Diese Domain steht auf deiner Sperrliste.' };
   }
+  if (!settings.pairingToken) {
+    return {
+      ok: false,
+      message: 'Kein Kopplungstoken hinterlegt — in LifeOS unter Integrationen kopieren.',
+    };
+  }
 
   try {
     const response = await fetch(`${settings.endpoint.replace(/\/$/, '')}/api/extension/capture`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-LifeOS-Token': settings.pairingToken,
+      },
       body: JSON.stringify(payload),
     });
+    if (response.status === 401 || response.status === 403) {
+      return {
+        ok: false,
+        message: 'LifeOS hat die Kopplung abgelehnt — Token stimmt nicht mehr.',
+      };
+    }
     if (!response.ok) {
       return { ok: false, message: `LifeOS antwortete mit ${response.status}.` };
     }

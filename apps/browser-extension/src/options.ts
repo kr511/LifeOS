@@ -2,6 +2,7 @@ import {
   CAPABILITY_DESCRIPTORS,
   isLocalEndpoint,
   loadSettings,
+  pingLifeOs,
   saveSettings,
   type Capability,
 } from './shared.js';
@@ -55,6 +56,9 @@ async function render(): Promise<void> {
   const endpoint = document.getElementById('endpoint') as HTMLInputElement | null;
   if (endpoint) endpoint.value = settings.endpoint;
 
+  const pairingToken = document.getElementById('pairing-token') as HTMLInputElement | null;
+  if (pairingToken) pairingToken.value = settings.pairingToken;
+
   const auto = document.getElementById('auto-history') as HTMLInputElement | null;
   if (auto) auto.checked = settings.autoCollectHistory;
 
@@ -99,6 +103,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       settings.endpoint = endpoint;
+      settings.pairingToken = (
+        document.getElementById('pairing-token') as HTMLInputElement
+      ).value.trim();
       settings.autoCollectHistory = (
         document.getElementById('auto-history') as HTMLInputElement
       ).checked;
@@ -107,7 +114,25 @@ document.addEventListener('DOMContentLoaded', () => {
         .map((entry) => entry.trim())
         .filter(Boolean);
       await saveSettings(settings);
-      status('Einstellungen gespeichert.');
+
+      // Manifest V3 will not let the extension reach the loopback endpoint
+      // until the matching host permission is granted, and it is optional on
+      // purpose: an unconfigured extension can talk to nothing at all.
+      const origin = `${new URL(settings.endpoint).origin}/*`;
+      const granted = await chrome.permissions.request({ origins: [origin] });
+      status(
+        granted
+          ? 'Einstellungen gespeichert.'
+          : `Gespeichert, aber der Zugriff auf ${origin} wurde abgelehnt — LifeOS ist damit nicht erreichbar.`,
+      );
+    })();
+  });
+
+  document.getElementById('test')?.addEventListener('click', () => {
+    void (async () => {
+      status('Teste …');
+      const result = await pingLifeOs(await loadSettings());
+      status(result.message);
     })();
   });
 

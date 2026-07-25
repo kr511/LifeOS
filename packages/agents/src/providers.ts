@@ -89,6 +89,22 @@ export function estimateCostUsd(
   );
 }
 
+/** The `YYYY-MM` bucket the current spend belongs to. */
+export function budgetMonthKey(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}`;
+}
+
+/**
+ * Spend carried into the current month.
+ *
+ * A counter stamped with a previous month is stale, not a debt: returning 0
+ * is what makes "Monatsbudget" mean a month rather than "since you first
+ * enabled the API mode".
+ */
+export function spendThisMonth(settings: AiSettings, now: Date = new Date()): number {
+  return settings.budgetMonth === budgetMonthKey(now) ? settings.spentThisMonthUsd : 0;
+}
+
 export interface BudgetCheck {
   allowed: boolean;
   estimatedCostUsd: number;
@@ -107,9 +123,11 @@ export function checkBudget(
   settings: AiSettings,
   promptTokens: number,
   maxCompletionTokens: number,
+  now: Date = new Date(),
 ): BudgetCheck {
   const estimatedCostUsd = estimateCostUsd(settings.model, promptTokens, maxCompletionTokens);
-  const remainingUsd = Math.max(0, settings.monthlyBudgetUsd - settings.spentThisMonthUsd);
+  const spent = spendThisMonth(settings, now);
+  const remainingUsd = Math.max(0, settings.monthlyBudgetUsd - spent);
   const allowed = estimatedCostUsd <= remainingUsd;
   const warn = allowed && estimatedCostUsd >= settings.warnAboveUsd;
 
@@ -120,7 +138,7 @@ export function checkBudget(
     warn,
     message: allowed
       ? `Geschätzte Kosten: ${estimatedCostUsd.toFixed(4)} USD · Budget übrig: ${remainingUsd.toFixed(2)} USD`
-      : `Monatsbudget erschöpft (${settings.spentThisMonthUsd.toFixed(2)} von ${settings.monthlyBudgetUsd.toFixed(2)} USD). Anfrage nicht gesendet.`,
+      : `Monatsbudget erschöpft (${spent.toFixed(2)} von ${settings.monthlyBudgetUsd.toFixed(2)} USD). Anfrage nicht gesendet.`,
   };
 }
 

@@ -109,6 +109,44 @@ export class TauriPlatformBridge implements PlatformBridge {
 
   constructor(readonly secrets: SecretStore) {}
 
+  /**
+   * Fetch-compatible wrapper around the native HTTP command.
+   *
+   * Steam's Web API and Discord's bot endpoints send no CORS headers, so a
+   * browser tab cannot reach them at all. The Rust side performs the request
+   * against a host allow-list and hands back the raw status and body, which
+   * we re-wrap as a `Response` so connectors need no special case.
+   */
+  nativeFetch = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
+    const invoke = await getInvoke();
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+    const headers: Record<string, string> = {};
+    new Headers(init.headers ?? {}).forEach((value, key) => {
+      headers[key] = value;
+    });
+
+    const result = await invoke<{
+      status: number;
+      headers: Record<string, string>;
+      body: string;
+      url: string;
+    }>('http_fetch', {
+      request: {
+        url,
+        method: (init.method ?? 'GET').toUpperCase(),
+        headers,
+        body: typeof init.body === 'string' ? init.body : null,
+        timeoutMs: 20_000,
+      },
+    });
+
+    return new Response(result.body, {
+      status: result.status,
+      headers: new Headers(result.headers),
+    });
+  };
+
   async pickDirectory(title = 'Ordner auswählen'): Promise<string | null> {
     const { open } = await import('@tauri-apps/plugin-dialog');
     const selected = await open({ directory: true, multiple: false, title });
@@ -180,6 +218,47 @@ export class TauriPlatformBridge implements PlatformBridge {
     };
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Browser-extension receiver (desktop only)                                   */
+/* -------------------------------------------------------------------------- */
+
+export interface ReceiverStatus {
+  running: boolean;
+  port: number;
+  /** Pairing token the user copies into the extension. */
+  token: string | null;
+  pending: number;
+}
+
+export interface ExtensionCapture {
+  kind: 'visit' | 'bookmark' | 'download' | 'saved-to-brain';
+  url: string;
+  title: string;
+  visitedAt: string;
+  dwellSeconds?: number | null;
+  selection?: string | null;
+}
+
+export const extensionReceiver = {
+  async start(port?: number): Promise<ReceiverStatus> {
+    const invoke = await getInvoke();
+    return invoke<ReceiverStatus>('receiver_start', { port: port ?? null });
+  },
+  async stop(): Promise<boolean> {
+    const invoke = await getInvoke();
+    return invoke<boolean>('receiver_stop');
+  },
+  async status(): Promise<ReceiverStatus> {
+    const invoke = await getInvoke();
+    return invoke<ReceiverStatus>('receiver_status');
+  },
+  /** Drains the queue — captures are handed over exactly once. */
+  async takeCaptures(): Promise<ExtensionCapture[]> {
+    const invoke = await getInvoke();
+    return invoke<ExtensionCapture[]>('receiver_take_captures');
+  },
+};
 
 /* -------------------------------------------------------------------------- */
 /* Selection                                                                   */

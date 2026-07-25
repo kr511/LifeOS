@@ -34,6 +34,10 @@ tauri-plugin-opener = "2"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 notify = "6"
 parking_lot = "0.12"
+# Native HTTP for APIs that send no CORS headers. ureq is blocking and
+# dependency-light; the request path is host-allow-listed in net.rs.
+ureq = { version = "2", features = ["tls", "json"] }
+url = "2"
 
 [features]
 default = ["custom-protocol"]

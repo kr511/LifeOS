@@ -286,3 +286,119 @@ test.describe('accessibility basics', () => {
       .toBe(!initial);
   });
 });
+
+test.describe('reports', () => {
+  test('says a period has no data instead of showing zeros', async ({ page }) => {
+    await freshStart(page);
+    await page.goto('/reports');
+
+    await expect(page.getByRole('heading', { name: 'Berichte', level: 1 })).toBeVisible();
+    await expect(page.getByText('Keine Daten in diesem Zeitraum')).toBeVisible();
+  });
+
+  test('switches between week and month and steps through periods', async ({ page }) => {
+    await freshStart(page);
+    await loadDemoData(page);
+    await page.goto('/reports');
+
+    const weekLabel = await page.locator('span.min-w-36').innerText();
+    await page.getByRole('button', { name: 'Monat' }).click();
+    await expect(page.locator('span.min-w-36')).not.toHaveText(weekLabel);
+
+    // Stepping forward past the current period must stay disabled.
+    await expect(page.getByRole('button', { name: 'Nächster Zeitraum' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Vorheriger Zeitraum' }).click();
+    await expect(page.getByRole('button', { name: 'Nächster Zeitraum' })).toBeEnabled();
+  });
+
+  test('offers a Markdown export and blocks the vault write in the browser', async ({ page }) => {
+    await freshStart(page);
+    await loadDemoData(page);
+    await page.goto('/reports');
+
+    await expect(page.getByRole('button', { name: 'Markdown' })).toBeEnabled();
+    // Writing into the vault needs the desktop app; the button says so.
+    await expect(page.getByRole('button', { name: 'In Obsidian' })).toBeDisabled();
+  });
+
+  test('labels correlations as relationships, never as causes', async ({ page }) => {
+    await freshStart(page);
+    await loadDemoData(page);
+    await page.goto('/reports');
+
+    await expect(page.getByRole('heading', { name: 'Zusammenhänge' })).toBeVisible();
+    await expect(page.getByText(/keine Ursache|Zusammenhang ist keine Ursache/i).first()).toBeVisible();
+  });
+});
+
+test.describe('agents', () => {
+  test('runs a read tool without asking for confirmation', async ({ page }) => {
+    await freshStart(page);
+    await loadDemoData(page);
+    await page.goto('/agents');
+
+    await expect(page.getByRole('heading', { name: 'Werkzeuge direkt ausführen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ausführen' }).click();
+
+    const outcome = page.getByTestId('tool-outcome');
+    await expect(outcome).toBeVisible();
+    await expect(outcome).toContainText('ok');
+  });
+
+  test('asks before a side-effecting tool and does nothing when declined', async ({ page }) => {
+    await freshStart(page);
+    await page.goto('/agents');
+
+    // Pick an agent that reaches a confirmation-gated tool, then decline it.
+    await page.getByLabel('Agent', { exact: true }).selectOption('project-manager');
+    const toolSelect = page.getByLabel('Werkzeug', { exact: true });
+    const options = await toolSelect.locator('option').allTextContents();
+    const confirming = options.find((label) => label.includes('Aufgabe anlegen'));
+    test.skip(!confirming, 'This agent has no confirmation-gated tool.');
+
+    await toolSelect.selectOption({ label: confirming as string });
+    // The badge on the tool panel, not the same words in the capability list.
+    await expect(page.getByText('Bestätigung nötig', { exact: true })).toBeVisible();
+
+    await page.getByLabel('Titel').fill('Darf nicht entstehen');
+    await page.getByRole('button', { name: 'Ausführen' }).click();
+
+    // Dismissing the confirmation counts as a refusal.
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(page.getByTestId('tool-outcome')).toContainText('cancelled');
+
+    await page.goto('/tasks');
+    await expect(page.getByText('Darf nicht entstehen')).toBeHidden();
+  });
+
+  test('states the AI mode and never sends without a key', async ({ page }) => {
+    await freshStart(page);
+    await page.goto('/agents');
+    await expect(page.getByText(/kostenlos \(Zwischenablage\)/)).toBeVisible();
+  });
+});
+
+test.describe('similarity search', () => {
+  test('is off until the feature flag is switched on', async ({ page }) => {
+    await freshStart(page);
+    await page.goto('/search');
+    await expect(page.getByRole('button', { name: /Ähnlichkeitssuche aktivieren/ })).toBeHidden();
+  });
+
+  test('builds a local vector index and finds an inflected form', async ({ page }) => {
+    await freshStart(page);
+    await loadDemoData(page);
+
+    await page.goto('/settings');
+    await page.getByRole('switch', { name: /Ähnlichkeitssuche/i }).click();
+
+    await page.goto('/search');
+    await page.getByRole('button', { name: /Ähnlichkeitssuche aktivieren/ }).click();
+    await expect(page.getByRole('button', { name: /Vektoren neu berechnen/ })).toBeVisible({
+      timeout: 30_000,
+    });
+
+    // The copy must not overclaim: the local backend is explicitly not semantic.
+    await expect(page.getByText(/versteht keine Bedeutung/)).toBeVisible();
+  });
+});

@@ -25,9 +25,9 @@ Schlüsseln aktiviert.
 
 ## Status
 
-**Phase 1 ist vollständig implementiert.** Was das konkret heißt, steht in
-[docs/roadmap.md](docs/roadmap.md) inklusive der Abnahmekriterien und der
-ehrlichen Liste dessen, was noch fehlt.
+**Alle vier Phasen sind implementiert.** Was das konkret heißt — inklusive der
+Abnahmekriterien und der ehrlichen Liste dessen, was noch fehlt — steht in
+[docs/roadmap.md](docs/roadmap.md).
 
 | Bereich | Stand |
 | --- | --- |
@@ -35,12 +35,21 @@ ehrlichen Liste dessen, was noch fehlt.
 | Windows-Desktop-App (Tauri 2, MSI/NSIS) | ✅ Code + Buildkonfiguration |
 | Obsidian-Vault indexieren | ✅ vollständig |
 | Lokale Dateien indexieren | ✅ vollständig |
-| GitHub | ✅ echte REST-API |
-| Google Kalender | ✅ echte API, OAuth PKCE |
-| PayPal / Netflix / Yazio | ✅ echter CSV-Import mit Mapping-UI |
-| Gmail, Vercel, Supabase, Telegram, Discord, Browser | 📋 Phase 2 — Manifest sichtbar, nicht verbunden |
-| YouTube, Spotify, Steam | 📋 Phase 3 |
-| Agenten, semantische Suche | 📋 Phase 4 — Berechtigungsmodell und Kontextaufbau existieren bereits |
+| GitHub, Google Kalender | ✅ echte APIs, OAuth PKCE |
+| Gmail | ✅ Kopfdaten synchronisiert, Text nur auf Anfrage, Entwürfe statt Versand |
+| Vercel, Supabase-Management | ✅ echte APIs, ausschließlich lesend |
+| Telegram, Discord | ✅ offizielle Bot-APIs, keine User-Tokens |
+| Browser-Erweiterung | ✅ Loopback-Empfänger mit Kopplungstoken |
+| YouTube, Spotify, Steam | ✅ offizielle APIs, mit benannten Grenzen |
+| PayPal / Netflix / Yazio | ✅ CSV-Import mit Mapping-UI (es gibt keine nutzbare API) |
+| Berichte & Korrelationen | ✅ lokal berechnet, ohne KI |
+| Agenten-Laufzeit | ✅ Werkzeuge, Berechtigungen, Bestätigung, Audit |
+| KI-Modi | ✅ kostenlos per Zwischenablage; OpenAI-API und lokales Modell optional |
+| Ähnlichkeitssuche | ✅ lokal und kostenlos; API-Embeddings optional |
+
+Vier Werkzeuge sind bewusst noch ohne Handler (`email.send`, `calendar.write`,
+`files.write`, `finance.export`) — die zugehörigen Schreibpfade fehlen, und die
+Laufzeit sagt das, statt still nichts zu tun.
 
 ---
 
@@ -196,9 +205,9 @@ Vollständige Anleitung: [docs/setup.md](docs/setup.md).
 
 | Ebene | Umfang |
 | --- | --- |
-| Vitest | 186 Tests — Idempotenz, Suche, Domänenlogik, Kalender, CSV-Import, Markdown, Berechtigungen, Konflikte, Privacy-Regeln |
-| Cargo | 37 Tests — Verzeichnis-Scan, Markdown-Parsing, Pfad-Guard, SQLite-Schema, FTS5 |
-| Playwright | 31 Tests auf Desktop- und Mobile-Viewport — Navigation, Demo-Modus, Aufgaben, Suche, Widgets, Integrationen, Datenschutz-Center, Offline-Betrieb, Tastaturbedienung |
+| Vitest | 255 Tests — Idempotenz, Suche, Vektor-Ähnlichkeit, Rank-Fusion, Domänenlogik, Berichte, Korrelationen, Kalender, CSV-Import, Markdown, Connectoren, OAuth/PKCE, Agenten-Laufzeit, Budget, Konflikte, Privacy-Regeln |
+| Cargo | 47 Tests — Verzeichnis-Scan, Markdown-Parsing, Pfad-Guard, SQLite-Schema, FTS5, HTTP-Allowlist, Loopback-Empfänger |
+| Playwright | 49 Tests auf Desktop- und Mobile-Viewport — Navigation, Demo-Modus, Aufgaben, Suche, Ähnlichkeitssuche, Widgets, Berichte, Agenten-Bestätigung, Integrationen, Datenschutz-Center, Offline-Betrieb, Tastaturbedienung |
 
 Der Markdown-Parser existiert bewusst zweimal (TypeScript und Rust) und beide
 Seiten teilen dieselben Testfälle — sonst könnten sich die Tags einer Notiz

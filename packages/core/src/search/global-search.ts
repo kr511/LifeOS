@@ -9,6 +9,13 @@ import type {
 import type { CollectionName, LifeOsStore } from '../storage/types.js';
 import { FullTextIndex, type IndexableDocument } from './fulltext.js';
 import { findHighlights } from './tokenizer.js';
+import {
+  fuseRankings,
+  LocalEmbeddingProvider,
+  VectorIndex,
+  type EmbeddingProvider,
+  type VectorDocument,
+} from './semantic.js';
 
 /**
  * Global search across every local domain.
@@ -381,8 +388,11 @@ export interface BuildIndexOptions {
 
 export class GlobalSearchIndex {
   private readonly index = new FullTextIndex();
+  private readonly vectors = new VectorIndex();
   private builtAt: string | null = null;
   private indexedCollections = new Set<CollectionName>();
+  /** Kept so the vector index can be built later without re-reading the store. */
+  private vectorSource: VectorDocument[] = [];
 
   get lastBuiltAt(): string | null {
     return this.builtAt;
@@ -392,9 +402,20 @@ export class GlobalSearchIndex {
     return this.index.size;
   }
 
+  /** Vector coverage, so the UI can say whether hybrid search is live. */
+  get vectorStatus(): { size: number; backend: string; builtAt: string | null } {
+    return {
+      size: this.vectors.size,
+      backend: this.vectors.backend,
+      builtAt: this.vectors.lastBuiltAt,
+    };
+  }
+
   async build(store: LifeOsStore, options: BuildIndexOptions = {}): Promise<void> {
     this.index.clear();
+    this.vectors.clear();
     this.indexedCollections = new Set();
+    this.vectorSource = [];
     const skip = new Set(options.skip ?? []);
 
     for (const spec of SOURCE_SPECS) {
@@ -403,12 +424,35 @@ export class GlobalSearchIndex {
       const documents: IndexableDocument[] = [];
       for (const row of rows) {
         const document = spec.toDocument(row as unknown as Record<string, unknown>);
-        if (document) documents.push(document);
+        if (!document) continue;
+        documents.push(document);
+        this.vectorSource.push({
+          id: document.id,
+          text: document.fields.map((field) => field.text).join(' \n '),
+          payload: document.payload,
+        });
       }
       this.index.addAll(documents);
       this.indexedCollections.add(spec.collection);
     }
     this.builtAt = new Date().toISOString();
+  }
+
+  /**
+   * Build the vector side.
+   *
+   * Separate from `build` on purpose: the keyword index must be ready the
+   * moment the app starts, while embedding thousands of documents is work the
+   * user opts into — and with the API backend, work that costs money.
+   */
+  async buildVectors(
+    provider: EmbeddingProvider = new LocalEmbeddingProvider(),
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<number> {
+    await this.vectors.build(this.vectorSource, provider, {
+      ...(onProgress ? { onProgress } : {}),
+    });
+    return this.vectors.size;
   }
 
   search(query: SearchQuery): SearchResponse {
@@ -455,10 +499,101 @@ export class GlobalSearchIndex {
     };
   }
 
+  /**
+   * Hybrid search: keyword ranking fused with vector similarity.
+   *
+   * Falls back to plain keyword search when no vector index has been built,
+   * and says so in `skippedSources` rather than pretending it ran hybrid.
+   */
+  async searchHybrid(
+    query: SearchQuery,
+    provider: EmbeddingProvider = new LocalEmbeddingProvider(),
+    options: { keywordWeight?: number } = {},
+  ): Promise<SearchResponse & { mode: 'keyword' | 'hybrid' }> {
+    const keywordResponse = this.search({ ...query, limit: Math.max(query.limit, 50) });
+    if (this.vectors.size === 0) {
+      return {
+        ...keywordResponse,
+        results: keywordResponse.results.slice(0, query.limit),
+        mode: 'keyword',
+        skippedSources: [
+          ...keywordResponse.skippedSources,
+          {
+            source: 'vektor-index',
+            reason: 'Noch nicht aufgebaut — es wurde ausschließlich nach Stichworten gesucht.',
+          },
+        ],
+      };
+    }
+
+    const startedAt = Date.now();
+    const vectorHits = await this.vectors.query(query.query, provider, Math.max(query.limit, 50));
+
+    // The vector index has no filters of its own; reuse the keyword path's
+    // rules by re-checking each hit's payload against the same query.
+    const filteredVector = vectorHits.filter((hit) => matchesFilters(hit.payload, query));
+
+    const fused = fuseRankings(
+      keywordResponse.results.map((result) => ({ id: result.id, score: result.score })),
+      filteredVector.map((hit) => ({ id: hit.id, score: hit.similarity })),
+      { keywordWeight: options.keywordWeight ?? 0.5, limit: query.limit },
+    );
+
+    const byId = new Map(keywordResponse.results.map((result) => [result.id, result]));
+    const results: SearchResult[] = [];
+
+    for (const entry of fused) {
+      const existing = byId.get(entry.id);
+      if (existing) {
+        results.push({ ...existing, score: Number(entry.score.toFixed(6)) });
+        continue;
+      }
+      // A vector-only hit: no keyword matched, so there are no highlights.
+      const hit = filteredVector.find((candidate) => candidate.id === entry.id);
+      const payload = hit?.payload as ResultMeta | undefined;
+      if (!payload) continue;
+      const snippet = payload.snippet.slice(0, 280);
+      results.push({
+        id: entry.id,
+        entity: payload.entity,
+        source: payload.source,
+        title: payload.title || '(ohne Titel)',
+        snippet,
+        highlights: [],
+        occurredAt: payload.occurredAt,
+        score: Number(entry.score.toFixed(6)),
+        privacyScope: payload.privacyScope,
+        privacyFlags: payload.privacyFlags,
+        path: payload.path,
+        actions: buildActions(payload),
+      });
+    }
+
+    return {
+      results,
+      total: results.length,
+      tookMs: keywordResponse.tookMs + (Date.now() - startedAt),
+      skippedSources: keywordResponse.skippedSources,
+      mode: 'hybrid',
+    };
+  }
+
   /** Collections that were part of the last build. */
   get coverage(): CollectionName[] {
     return [...this.indexedCollections];
   }
+}
+
+/** The same filter rules the keyword path applies, reused for vector hits. */
+function matchesFilters(payload: unknown, query: SearchQuery): boolean {
+  const meta = payload as ResultMeta | undefined;
+  if (!meta) return false;
+  if (query.entities && !query.entities.includes(meta.entity)) return false;
+  if (query.sources && !query.sources.includes(meta.source)) return false;
+  if (query.privacyScopes && !query.privacyScopes.includes(meta.privacyScope)) return false;
+  if (query.from && meta.occurredAt && meta.occurredAt < query.from) return false;
+  if (query.to && meta.occurredAt && meta.occurredAt > query.to) return false;
+  return true;
 }
 
 function buildActions(payload: ResultMeta): SearchResult['actions'] {

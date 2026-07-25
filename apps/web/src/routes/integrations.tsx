@@ -32,6 +32,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import * as React from 'react';
+import { ExtensionReceiverPanel } from '../components/extension-receiver.js';
 import { formatRelative } from '../lib/format.js';
 import { useLifeOs } from '../lib/lifeos.js';
 
@@ -330,6 +331,8 @@ function ConnectorCard({ connector }: { connector: Connector }) {
           {message}
         </p>
       ) : null}
+
+      {connector.id === 'browser-extension' ? <ExtensionReceiverPanel /> : null}
 
       {blockedOnWeb ? (
         <p className="text-[11px] text-[var(--color-warning)]">

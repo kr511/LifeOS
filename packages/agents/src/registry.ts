@@ -27,9 +27,17 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     id: 'second-brain',
     name: 'Second-Brain-Assistent',
     description: 'Findet, verknüpft und fasst Notizen aus dem Obsidian-Vault zusammen.',
-    maxPermissionLevel: 'draft',
+    // Reaches the write tools, but both of them ask before they touch the
+    // vault — an unconfirmed overwrite is impossible, not merely discouraged.
+    maxPermissionLevel: 'execute-with-confirmation',
     allowedDataScopes: ['documents', 'memories'],
-    allowedTools: ['documents.search', 'memory.read', 'note.draft'],
+    allowedTools: [
+      'documents.search',
+      'memory.read',
+      'note.draft',
+      'memory.persist',
+      'obsidian.overwrite',
+    ],
     phase: 4,
     enabledByDefault: true,
     systemPromptTemplate:
@@ -63,9 +71,17 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     id: 'project-manager',
     name: 'Projektmanager',
     description: 'Behält Projektfortschritt, Blocker und Fälligkeiten im Blick.',
-    maxPermissionLevel: 'suggest',
+    // Task creation stays inside LifeOS and is still gated on a confirmation,
+    // so turning a suggestion into a real task takes one explicit approval.
+    maxPermissionLevel: 'execute-with-confirmation',
     allowedDataScopes: ['projects', 'tasks', 'development', 'goals'],
-    allowedTools: ['tasks.list', 'development.read', 'tasks.suggest', 'report.generate'],
+    allowedTools: [
+      'tasks.list',
+      'development.read',
+      'tasks.suggest',
+      'report.generate',
+      'tasks.create',
+    ],
     phase: 4,
     enabledByDefault: false,
     systemPromptTemplate:

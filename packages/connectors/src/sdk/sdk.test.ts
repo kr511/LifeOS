@@ -213,20 +213,34 @@ describe('connector registry', () => {
 });
 
 describe('connector behaviour without a connection', () => {
-  it('planned connectors refuse to connect and say why', async () => {
+  it('an unconfigured OAuth connector refuses to start and says what is missing', async () => {
+    // The registry is built without a Google client id here, which is exactly
+    // the state of a fresh checkout with an empty .env.
     const registry = createConnectorRegistry();
     const gmail = registry.require('gmail');
     const result = await gmail.connect(await context(), { kind: 'manual', values: {} });
 
     expect(result.kind).toBe('failed');
     if (result.kind === 'failed') {
-      expect(result.message).toContain('Phase 2');
+      expect(result.message).toMatch(/client-id|konfigur/i);
     }
   });
 
-  it('planned connectors throw rather than invent data', async () => {
+  it('an unconnected connector reports zero items with a reason, never invented data', async () => {
     const registry = createConnectorRegistry();
-    await expect(registry.require('spotify').pull(await context())).rejects.toThrow(/Phase 3/);
+    const results = await registry.require('spotify').pull(await context());
+
+    expect(results.every((entry) => entry.itemsRead === 0)).toBe(true);
+    expect(results.every((entry) => entry.created === 0 && entry.updated === 0)).toBe(true);
+    // The emptiness must be explained rather than left ambiguous.
+    expect(results.flatMap((entry) => entry.warnings).join(' ')).toMatch(/angemeldet/i);
+  });
+
+  it('the only remaining contract-without-implementation is the Phase 4 AI connector', async () => {
+    const registry = createConnectorRegistry();
+    await expect(
+      registry.require('openai').pull(await context()),
+    ).rejects.toThrow(/Phase 4/);
   });
 
   it('Obsidian refuses to run in the browser instead of failing obscurely', async () => {

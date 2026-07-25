@@ -1,8 +1,11 @@
 import type { WidgetConfig, WidgetId } from '@lifeos/schemas';
 import {
+  METRIC_LABELS,
   WIDGET_MAP,
   buildDayAgenda,
   dailyValue,
+  findCorrelations,
+  rangeOfDays,
   rankTasks,
   taskStats,
   toDayKey,
@@ -277,6 +280,8 @@ export function WidgetBody({ id, data }: { id: WidgetId; data: DashboardData }) 
       return <HabitsWidget data={data} />;
     case 'goals':
       return <GoalsWidget data={data} />;
+    case 'correlations':
+      return <CorrelationsWidget data={data} />;
     case 'connector-errors':
       return <ConnectorErrorsWidget />;
     case 'sync-status':
@@ -660,6 +665,58 @@ function NotesWidget({ data }: { data: DashboardData }) {
           </p>
         </li>
       ))}
+    </ul>
+  );
+}
+
+/**
+ * Correlations between daily metric series.
+ *
+ * Only relationships backed by at least seven overlapping days show up, and
+ * the copy says "Zusammenhang" rather than implying one metric causes the
+ * other — the arithmetic cannot tell the difference and neither can the widget.
+ */
+function CorrelationsWidget({ data }: { data: DashboardData }) {
+  const correlations = React.useMemo(
+    () => findCorrelations(data.metrics ?? [], rangeOfDays(90)),
+    [data.metrics],
+  );
+
+  if (correlations.length === 0) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        Noch keine belastbaren Zusammenhänge. Dafür braucht es mindestens sieben Tage, an denen
+        zwei Kennzahlen gleichzeitig erfasst wurden.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="space-y-2">
+      {correlations.slice(0, 3).map((correlation) => (
+        <li key={`${correlation.a}-${correlation.b}`} className="text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium">
+              {METRIC_LABELS[correlation.a] ?? correlation.a} ×{' '}
+              {METRIC_LABELS[correlation.b] ?? correlation.b}
+            </span>
+            <Badge tone={correlation.strength === 'stark' ? 'primary' : 'outline'}>
+              {correlation.strength}
+            </Badge>
+            <span className="ml-auto font-mono text-[10px] text-[var(--color-muted-foreground)]">
+              r = {correlation.coefficient} · n = {correlation.sampleSize}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[10px] text-[var(--color-muted-foreground)]">
+            {correlation.direction} · Zusammenhang, keine Ursache
+          </p>
+        </li>
+      ))}
+      <li>
+        <Link to="/reports" className="text-[11px] underline">
+          Alle Zusammenhänge im Bericht
+        </Link>
+      </li>
     </ul>
   );
 }

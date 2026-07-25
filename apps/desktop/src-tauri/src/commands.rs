@@ -364,3 +364,85 @@ pub fn secret_delete_for_connector(
 ) -> CommandResult<usize> {
     secrets::delete_for_connector(&state, &connector_id)
 }
+
+/* -------------------------------------------------------------------------- */
+/* Native HTTP                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/// HTTP request that is not subject to browser CORS.
+///
+/// Restricted to the connector API allow-list in `net.rs`. It is not a
+/// general-purpose proxy: an unrestricted outbound client in the renderer
+/// would be a worse position than the CORS limitation it works around.
+#[tauri::command]
+pub async fn http_fetch(request: crate::net::HttpRequest) -> CommandResult<crate::net::HttpResponse> {
+    // ureq is blocking, so it must not run on the async runtime's thread.
+    tauri::async_runtime::spawn_blocking(move || crate::net::fetch(request))
+        .await
+        .map_err(|error| format!("Interner Fehler: {error}"))?
+}
+
+#[tauri::command]
+pub fn http_allowed_hosts() -> Vec<String> {
+    crate::net::allowed_hosts()
+}
+
+/* -------------------------------------------------------------------------- */
+/* Browser extension receiver                                                  */
+/* -------------------------------------------------------------------------- */
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceiverStatus {
+    pub running: bool,
+    pub port: u16,
+    /// Shown once in the UI so it can be copied into the extension.
+    pub token: Option<String>,
+    pub pending: usize,
+}
+
+#[tauri::command]
+pub fn receiver_start(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    port: Option<u16>,
+) -> CommandResult<ReceiverStatus> {
+    let port = port.unwrap_or(crate::receiver::DEFAULT_PORT);
+    let token = state.receiver_token();
+    let handle = app.clone();
+    let queue = state.capture_queue();
+
+    let receiver = crate::receiver::start(port, token.clone(), move |capture| {
+        queue.lock().push(capture.clone());
+        // The UI may be open; nudge it so a capture appears immediately.
+        let _ = handle.emit("lifeos://extension-capture", capture);
+    })?;
+
+    state.set_receiver(receiver);
+    Ok(ReceiverStatus { running: true, port, token: Some(token), pending: 0 })
+}
+
+#[tauri::command]
+pub fn receiver_stop(state: State<'_, AppState>) -> CommandResult<bool> {
+    Ok(state.stop_receiver())
+}
+
+#[tauri::command]
+pub fn receiver_status(state: State<'_, AppState>) -> CommandResult<ReceiverStatus> {
+    Ok(ReceiverStatus {
+        running: state.receiver_running(),
+        port: state.receiver_port(),
+        token: Some(state.receiver_token()),
+        pending: state.capture_queue().lock().len(),
+    })
+}
+
+/// Drain the queue. Captures are handed over exactly once.
+#[tauri::command]
+pub fn receiver_take_captures(
+    state: State<'_, AppState>,
+) -> CommandResult<Vec<crate::receiver::Capture>> {
+    let queue = state.capture_queue();
+    let mut guard = queue.lock();
+    Ok(std::mem::take(&mut *guard))
+}

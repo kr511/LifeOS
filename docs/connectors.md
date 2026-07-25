@@ -51,9 +51,11 @@ Ein Test prüft, dass jeder Datenfluss, der zu einem Drittanbieter schreibt,
 | `manual` | Manuelle Eingabe |
 | `unavailable` | Technisch nicht möglich |
 
-## Implementiert (Phase 1)
+## Implementiert
 
-### Obsidian — höchste Priorität
+### Phase 1
+
+#### Obsidian — höchste Priorität
 
 Desktop-only. Indexiert Markdown, Frontmatter, Tags, Wikilinks, Backlinks und
 eingebettete Medien; beobachtet Dateiänderungen; erzeugt Daily Notes.
@@ -80,13 +82,13 @@ Datei ist die Wahrheit, der Indexeintrag ist Cache. Jede automatisch erzeugte
 Erinnerung ist sichtbar, bearbeitbar und löschbar — und wird erst nach
 Bestätigung gespeichert.
 
-### Lokale Dateien
+#### Lokale Dateien
 
 Desktop-only. Indexiert ausdrücklich freigegebene Ordner: PDF, Markdown, Text,
 Office, Bilder. Videos und Audios nur mit Metadaten. Freigaben können einzeln
 zurückgezogen werden, was auch die Indexeinträge entfernt.
 
-### GitHub
+#### GitHub
 
 Fine-grained Personal Access Token — keine App-Registrierung, kein Server,
 keine Kosten. Ausschließlich lesend.
@@ -95,7 +97,7 @@ Genutzte Endpunkte (alle REST v3, dokumentiert):
 `GET /user` · `GET /user/repos` · `GET /repos/{o}/{r}/commits` ·
 `GET /repos/{o}/{r}/actions/runs` · `GET /search/issues`
 
-### Google Kalender
+#### Google Kalender
 
 OAuth 2.0 mit PKCE. Zwei kostenlose Varianten:
 
@@ -107,7 +109,7 @@ Lesen: Kalenderliste, Termine, freie Zeitfenster, Konflikte.
 Schreiben: anlegen, ändern, absagen — jeweils nur nach Bestätigung mit
 Vorschau. Kalender ohne Schreibrecht werden als schreibgeschützt markiert.
 
-### PayPal, Netflix, Yazio — Import
+#### PayPal, Netflix, Yazio — Import
 
 Für diese Dienste gibt es keine kostenlose, offizielle, AGB-konforme API. Die
 ehrliche Antwort ist Import statt Scraping.
@@ -126,23 +128,108 @@ nach Land und Jahr.
   nie gespeichert oder verarbeitet. Der experimentelle Adapter liegt hinter
   `yazio-experimental`; die App funktioniert vollständig ohne ihn.
 
-## Geplant — mit sichtbarem Manifest
+### Phase 2
 
-Diese Connectoren sind registriert und zeigen ihre vollständige Karte. Jeder
-Aufruf scheitert ausdrücklich mit Phasenangabe, statt Daten zu erfinden.
+#### Gmail
 
-| Connector | Phase | Ehrliche Einschränkung |
+OAuth 2.0 mit PKCE, dieselbe Google-Client-ID wie der Kalender.
+
+Der Pull ruft `users.messages.get` mit `format=metadata` auf und listet nur die
+Header `From`, `To`, `Subject`, `Date`. Der Nachrichtentext kommt dabei gar
+nicht erst über die Leitung — er lässt sich einzeln über die Aktion
+`load-body` nachladen, die vorher fragt und das Ergebnis zurückgibt, statt es
+zu speichern. `create-draft` legt einen Entwurf an; senden kann LifeOS nicht.
+
+E-Mail-Kopfdaten sind als `sensitive` klassifiziert und damit vom Cloud-Sync
+ausgeschlossen.
+
+#### Vercel
+
+Personal Access Token, ausschließlich lesend: `/v2/user`, `/v9/projects`,
+`/v6/deployments`. Build-Logs werden nur für fehlgeschlagene Deployments
+geholt (`/v3/deployments/{id}/events`) und bleiben `local-only` — ein Log kann
+Umgebungsvariablen enthalten.
+
+#### Supabase (Management)
+
+Personal Access Token gegen `/v1/projects` und `/v1/projects/{id}/functions`.
+Kein Service-Role-Key, kein Datenzugriff auf die Projekte selbst.
+
+#### Telegram
+
+Offizielle Bot-API. Der Token wird gegen `^\d+:[\w-]{30,}$` geprüft, bevor
+irgendetwas passiert. `getUpdates` merkt sich den Offset, damit dieselbe
+Nachricht nicht zweimal ankommt. `sendMessage` fragt vorher.
+
+Es ist der LifeOS-Bot, nicht dein Konto: LifeOS liest keine fremden Chats.
+
+#### Discord
+
+Nur Bot-Token. Ein User-Token wird ausdrücklich abgelehnt, mit Verweis auf die
+Nutzungsbedingungen — Self-Bots sind dort verboten. `watchedChannels` ist
+standardmäßig leer, also wird nichts gelesen, bis du einen Kanal benennst.
+
+Desktop-only: Discord sendet keine CORS-Header, ein Browser-Tab kommt an die
+API nicht heran. Der Aufruf läuft über den nativen HTTP-Pfad in Rust, der eine
+Host-Allowlist erzwingt.
+
+#### Browser-Erweiterung
+
+Die Erweiterung spricht mit keinem Server. Die Desktop-App öffnet einen
+Empfänger auf `127.0.0.1:41789` und zeigt einen Kopplungstoken, den du einmal
+in die Optionen der Erweiterung kopierst.
+
+Drei Bedingungen müssen gleichzeitig erfüllt sein, damit eine Erfassung
+angenommen wird:
+
+1. Header `X-LifeOS-Token` stimmt,
+2. `Origin` ist `chrome-extension://` oder `moz-extension://`,
+3. die Verbindung kam über das Loopback-Interface.
+
+Die Erweiterung selbst erfasst nichts, bevor die jeweilige Berechtigung
+einzeln aktiviert wurde, und gibt die Chrome-Berechtigung beim Abschalten
+tatsächlich zurück, statt nur ein Flag umzulegen.
+
+Browserverlauf ist vom Cloud-Sync ausgeschlossen — es gibt für die Kategorie
+nicht einmal eine Tabelle in Supabase.
+
+### Phase 3
+
+#### YouTube
+
+Offizielle Data API v3 über dieselbe Google-Anmeldung: Abos, „Gefällt mir",
+Playlists.
+
+**Es gibt keine API für den vollständigen Wiedergabeverlauf.** Google hat den
+Zugriff darauf eingestellt. Der Connector sagt das bei jedem Pull, statt eine
+Teilmenge als Verlauf auszugeben. Wer den echten Verlauf braucht, exportiert
+ihn über Google Takeout.
+
+#### Spotify
+
+OAuth mit PKCE, ohne Client Secret. Zuletzt gehört, gespeicherte Titel,
+Playlists, aktuelle Wiedergabe.
+
+`recently-played` liefert maximal 50 Einträge — eine Grenze der API, kein
+Fehler. Der Connector meldet sie als Hinweis, damit eine Lücke nach längerer
+Abwesenheit nicht wie Datenverlust aussieht.
+
+#### Steam
+
+Kostenloser Web-API-Key plus SteamID64, eingegeben als `KEY:STEAMID64`.
+Bibliothek, Spielzeit, zuletzt gespielt, Achievements.
+
+Ist das Profil auf privat gestellt, liefert die API leere Listen. Der
+Connector erkennt das an `communityvisibilitystate` und meldet „Profil ist
+privat", statt Nullen anzuzeigen.
+
+Desktop-only, aus demselben Grund wie Discord: keine CORS-Header.
+
+## Noch Vertrag, noch keine Implementierung
+
+| Connector | Phase | Warum |
 | --- | --- | --- |
-| Gmail | 2 | Volltext bleibt lokal; Antworten nur als Entwurf |
-| Vercel | 2 | Nur lesend |
-| Supabase | 2 | Nur lesend, kein Service-Role-Key |
-| Telegram | 2 | Nur der LifeOS-Bot — nicht dein Konto |
-| Discord | 2 | Nur eingeladene Kanäle, kein Self-Bot |
-| Browser | 2 | Erfasst nichts vor Freigabe der Berechtigung |
-| YouTube | 3 | **Keine offizielle API für den vollständigen Wiedergabeverlauf** — dafür Takeout-Import |
-| Spotify | 3 | „Zuletzt gehört" liefert max. 50 Titel |
-| Steam | 3 | Privates Profil liefert keine Daten; das wird angezeigt |
-| OpenAI | 4 | Kostenpflichtig, eigener Schlüssel, hartes Budgetlimit |
+| OpenAI | 4 | Kostenpflichtig und optional. Erreichbar über die KI-Provider-Abstraktion in `@lifeos/agents`, nicht über einen Connector-Pull. Hinter dem Feature-Flag `ai-api-mode`. |
 
 ## Fehlerbehandlung
 

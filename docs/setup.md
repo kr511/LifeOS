@@ -67,6 +67,24 @@ Dann in Chrome/Edge: `chrome://extensions` → Entwicklermodus einschalten →
 Nach der Installation ist **keine** Berechtigung aktiv. Öffne die Optionen und
 schalte einzeln frei, was du möchtest.
 
+### Mit der Desktop-App koppeln
+
+Die Erweiterung sendet an keinen Server, sondern an einen Empfänger in der
+Desktop-App. Beides muss einmal verbunden werden:
+
+1. Desktop-App öffnen → **Integrationen** → *Browser-Erweiterung* →
+   „Verbinden", dann „Starten".
+2. Den angezeigten **Kopplungstoken** kopieren.
+3. In den Optionen der Erweiterung als Adresse `http://127.0.0.1:41789`
+   eintragen, den Token einfügen, speichern und die angefragte
+   Host-Berechtigung erteilen.
+4. „Verbindung testen" drücken — die Antwort unterscheidet „LifeOS läuft nicht"
+   von „Token stimmt nicht".
+
+Ohne Token nimmt der Empfänger nichts an, und Anfragen, die nicht von einer
+Browser-Erweiterung kommen, werden abgewiesen. Die PWA im Browser-Tab kann
+keinen lokalen Port öffnen; dieser Teil läuft nur in der Desktop-App.
+
 ## Optionale Konfiguration
 
 ```bash
@@ -137,6 +155,64 @@ Keine Konfiguration nötig.
 
 Der Token landet im Schlüsselbund (Desktop) bzw. im Sitzungsspeicher (Web) —
 nie in `localStorage`.
+
+### Spotify
+
+1. App im [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+   anlegen (kostenlos).
+2. Als Redirect-URI `http://localhost:5173/oauth/callback/spotify` eintragen.
+3. Client-ID nach `VITE_SPOTIFY_CLIENT_ID` — ein Client Secret wird nicht
+   gebraucht, LifeOS nutzt PKCE.
+
+### Gmail und YouTube
+
+Beide laufen über dieselbe Google-Client-ID wie der Kalender. Im
+OAuth-Zustimmungsbildschirm zusätzlich freigeben:
+`gmail.readonly`, `gmail.compose`, `youtube.readonly`.
+
+Gmail lädt standardmäßig nur Kopfdaten. Den Text einer Nachricht holt LifeOS
+erst, wenn du es einzeln anforderst — und speichert ihn dabei nicht.
+
+### Vercel, Supabase-Management, Telegram, Discord, Steam
+
+Keine `.env`-Konfiguration. Token bzw. API-Key werden direkt in der App
+hinterlegt und landen im Schlüsselbund (Desktop) bzw. im Sitzungsspeicher
+(Web).
+
+* **Vercel** — Token unter <https://vercel.com/account/tokens>
+* **Supabase** — Token unter <https://supabase.com/dashboard/account/tokens>
+* **Telegram** — Bot bei [@BotFather](https://t.me/botfather) anlegen
+* **Discord** — Bot-Anwendung im
+  [Developer Portal](https://discord.com/developers/applications); ein
+  User-Token wird ausdrücklich abgelehnt. Danach die zu beobachtenden Kanäle
+  benennen — vorher wird nichts gelesen.
+* **Steam** — [Web-API-Key](https://steamcommunity.com/dev/apikey) und
+  SteamID64, eingegeben als `KEY:STEAMID64`. Bei privatem Profil liefert die
+  API keine Daten; LifeOS zeigt das an, statt Nullen darzustellen.
+
+Discord und Steam brauchen die Desktop-App: Beide APIs senden keine
+CORS-Header, ein Browser-Tab kommt nicht an sie heran.
+
+### KI-Modi
+
+Standardmäßig läuft LifeOS im **Zwischenablage-Modus**: die App baut den
+Prompt, du kopierst ihn in ChatGPT und fügst die Antwort zurück ein. Kein
+Schlüssel, keine Kosten.
+
+Optional in den **Einstellungen → KI**:
+
+* **OpenAI API** — eigener Schlüssel, wird im Schlüsselbund abgelegt. Setze ein
+  Monatsbudget; ist es erschöpft, wird die Anfrage verweigert, nicht nur
+  gewarnt. Der Zähler beginnt jeden Monat von selbst neu.
+* **Lokales Modell** — jeder OpenAI-kompatible Endpunkt (Ollama, LM Studio,
+  llama.cpp), z. B. `http://localhost:11434/v1`. Kostenlos und offline.
+
+### Ähnlichkeitssuche
+
+Flag `semantic-search` einschalten, dann unter **Suche** auf
+„Ähnlichkeitssuche aktivieren". Der Index wird lokal berechnet, kostet nichts
+und braucht kein Netz. Er findet ähnliche Schreibweisen — Tippfehler,
+Beugungen, Komposita — aber keine Bedeutung: „Auto" findet nicht „Fahrzeug".
 
 ### Feature-Flags
 

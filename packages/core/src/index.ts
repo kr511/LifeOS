@@ -18,6 +18,7 @@ export * from './storage/repository.js';
 
 export * from './search/tokenizer.js';
 export * from './search/fulltext.js';
+export * from './search/semantic.js';
 export * from './search/global-search.js';
 
 export * from './domain/tasks.js';
@@ -27,6 +28,7 @@ export * from './domain/calendar.js';
 export * from './domain/dashboard.js';
 export * from './domain/summary.js';
 export * from './domain/projection.js';
+export * from './domain/reports.js';
 
 export * from './platform/bridge.js';
 

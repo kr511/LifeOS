@@ -21,6 +21,7 @@ export const WidgetId = z.enum([
   'media-consumption',
   'gaming-time',
   'recent-notes',
+  'correlations',
   'connector-errors',
   'ai-daily-summary',
   'habits',
@@ -74,6 +75,8 @@ export const AiSettingsSchema = z.object({
   /** Hard stop so an API-mode mistake can never run up a bill silently. */
   monthlyBudgetUsd: z.number().nonnegative().default(5),
   spentThisMonthUsd: z.number().nonnegative().default(0),
+  /** `YYYY-MM` the spend belongs to, so the counter resets on its own. */
+  budgetMonth: z.string().nullable().default(null),
   warnAboveUsd: z.number().nonnegative().default(1),
   localModelEndpoint: z.string().nullable().default(null),
 });

@@ -22,6 +22,17 @@ export interface PlatformCapabilities {
   openExternal: boolean;
   notifications: boolean;
   backgroundSync: boolean;
+  /**
+   * HTTP requests that bypass the browser's CORS rules.
+   *
+   * Several official APIs — Steam's Web API and Discord's bot endpoints among
+   * them — send no CORS headers at all. From a browser tab they are simply
+   * unreachable, whatever the credentials. The desktop app can perform the
+   * request natively; the web app must say so instead of failing obscurely.
+   */
+  nativeHttp: boolean;
+  /** Local receiver for the browser extension. */
+  localReceiver: boolean;
 }
 
 export const WEB_CAPABILITIES: PlatformCapabilities = {
@@ -33,6 +44,8 @@ export const WEB_CAPABILITIES: PlatformCapabilities = {
   openExternal: true,
   notifications: true,
   backgroundSync: false,
+  nativeHttp: false,
+  localReceiver: false,
 };
 
 export const DESKTOP_CAPABILITIES: PlatformCapabilities = {
@@ -44,6 +57,8 @@ export const DESKTOP_CAPABILITIES: PlatformCapabilities = {
   openExternal: true,
   notifications: true,
   backgroundSync: true,
+  nativeHttp: true,
+  localReceiver: true,
 };
 
 export interface IndexOptions {
@@ -114,6 +129,14 @@ export interface PlatformBridge {
 
   /** Subscribe to changes under a granted root. Returns an unsubscribe fn. */
   watchDirectory(root: string, onChange: (event: FileChangeEvent) => void): Promise<() => void>;
+
+  /**
+   * Fetch-compatible request that is not subject to browser CORS.
+   *
+   * Present only when `capabilities.nativeHttp` is true. The host allow-list
+   * is enforced on the native side, so this is not a general-purpose proxy.
+   */
+  nativeFetch?: typeof globalThis.fetch;
 }
 
 /**

@@ -92,7 +92,7 @@ lautlos nichts macht, ist schlimmer als eine, die sagt, dass sie fehlt.
 
 ## Suche
 
-Phase 1 ist klassische Volltextsuche — offline, kostenlos, ohne Modell.
+Die Grundlage ist klassische Volltextsuche — offline, kostenlos, ohne Modell.
 
 * `FullTextIndex` (`packages/core/src/search/fulltext.ts`): invertierter Index
   mit BM25. Titel werden höher gewichtet, der zuletzt getippte Begriff wird
@@ -103,8 +103,84 @@ Phase 1 ist klassische Volltextsuche — offline, kostenlos, ohne Modell.
 * Auf dem Desktop gibt es zusätzlich SQLite **FTS5** — der Pfad, der auf einem
   großen Vault skaliert.
 
-Semantische Suche ist als *zusätzliches* Ranking-Signal vorgesehen, nie als
-Voraussetzung. Sie darf keine Pflichtkosten erzeugen.
+### Ähnlichkeitssuche
+
+Als *zusätzliches* Ranking-Signal, nie als Voraussetzung, und ohne
+Pflichtkosten (`packages/core/src/search/semantic.ts`).
+
+Der lokale Backend-Modus bildet gehashte Zeichen-N-Gramme auf einen
+512-dimensionalen Vektor ab. Kein Modell-Download, keine Netzwerkanfrage,
+deterministisch. Was er kann: Tippfehler, Beugungen, deutsche Komposita. Was
+er nicht kann: Bedeutung. „Auto" findet nicht „Fahrzeug", und ein Test hält
+genau das fest, damit die Beschreibung nicht mit der Zeit zur Werbung wird.
+
+Für echte Bedeutungssuche gibt es `ApiEmbeddingProvider` gegen einen
+OpenAI-kompatiblen Endpunkt — optional, mit eigenem Schlüssel, kostenpflichtig.
+
+Beide Ranglisten werden per **Reciprocal Rank Fusion** zusammengeführt, nicht
+über normalisierte Scores. BM25-Werte und Kosinus-Ähnlichkeiten liegen auf
+unvergleichbaren Skalen; sie gegeneinander zu normalisieren würde je nach
+Korpusgröße mal die eine, mal die andere Seite dominieren lassen. Ränge zu
+fusionieren ist gegen diese Verschiebung immun.
+
+Ohne aufgebauten Vektorindex fällt `searchHybrid` auf reine Stichwortsuche
+zurück und trägt das in `skippedSources` ein, statt es zu verschweigen.
+
+## Berichte und Korrelationen
+
+`packages/core/src/domain/reports.ts` — deterministische Aggregation, kein
+Modell, kein Netz. Ein Bericht ist damit immer verfügbar und immer
+reproduzierbar; eine spätere KI-Erzählung säße darüber, nicht an ihrer Stelle.
+
+`pearson()` liefert `null` statt `0`, wenn eine Reihe keine Varianz hat oder
+zu wenige Punkte vorliegen — eine Null würde „gemessen, kein Zusammenhang"
+bedeuten, was etwas anderes ist als „nicht berechenbar". `findCorrelations`
+verlangt mindestens sieben überlappende Tage und |r| ≥ 0,4, und jede Ausgabe
+sagt ausdrücklich, dass sie einen Zusammenhang beschreibt und keine Ursache.
+
+## Agenten-Laufzeit
+
+`packages/agents/src/runtime.ts` ist der einzige Weg, auf dem ein Agent
+irgendetwas berührt. Vier Schritte, in dieser Reihenfolge:
+
+1. Werkzeug aus dem Katalog auflösen — unbekannte ID: Ablehnung.
+2. `checkPermission` — Stufe, Datenbereich, Freigabeliste.
+3. Bestätigung mit Vorschau, bevor der Handler läuft. Wer ablehnt, findet
+   nichts verändert vor.
+4. Audit-Eintrag in jedem Fall, auch bei Ablehnung und Abbruch.
+
+Die Handler sind gewöhnliche deterministische Funktionen. Ein Sprachmodell
+führt nichts aus — es schlägt vor, und der Vorschlag muss durch dieselbe Kette.
+
+Vier deklarierte Werkzeuge haben bewusst keinen Handler (`email.send`,
+`calendar.write`, `files.write`, `finance.export`): die Connectoren bieten
+noch keinen Schreibpfad an. Die Laufzeit meldet „nicht implementiert", statt
+still nichts zu tun.
+
+## Nativer HTTP-Pfad
+
+Steams Web-API und Discords Bot-Endpunkte senden keine CORS-Header — ein
+Browser-Tab kommt an sie nicht heran. Statt die Connectoren zu streichen oder
+einen Proxy zu betreiben, gibt es in `apps/desktop/src-tauri/src/net.rs` einen
+Rust-Command mit fester Host-Allowlist, ausschließlich HTTPS, mit
+Umleitungsprüfung bei jedem Sprung und einer Größengrenze. Die Web-Seite
+bekommt ihn als `PlatformBridge.nativeFetch`; im Browser ist er `undefined`,
+und die betroffenen Connectoren sind `desktopOnly` mit genau dieser Begründung.
+
+## Empfänger für die Browser-Erweiterung
+
+`apps/desktop/src-tauri/src/receiver.rs` — ein handgeschriebener HTTP-Listener
+auf `127.0.0.1`, damit kein Web-Framework als Abhängigkeit dazukommt. Drei
+Bedingungen müssen gleichzeitig gelten: Kopplungstoken, Extension-Origin,
+Loopback-Interface. Sechs Tests decken die Ablehnungsfälle ab, inklusive einer
+gewöhnlichen Webseite mit korrektem Token.
+
+## Automatisierungs-Scheduler
+
+Ein Intervall im `LifeOsProvider`, kein Hintergrunddienst. LifeOS hat keinen
+Server, also kann eine Automatisierung nur laufen, während die App offen ist.
+Das steht so im UI, statt kaschiert zu werden; ein verpasster Zeitpunkt wird
+beim nächsten Start nachgeholt.
 
 ## Zustand im Frontend
 

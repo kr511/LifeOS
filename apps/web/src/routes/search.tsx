@@ -1,7 +1,7 @@
-import type { SearchEntity, SearchResult } from '@lifeos/schemas';
-import { describeSkippedSources } from '@lifeos/core';
+import { FEATURE_FLAGS, type SearchEntity, type SearchResponse, type SearchResult } from '@lifeos/schemas';
+import { describeSkippedSources, LocalEmbeddingProvider } from '@lifeos/core';
 import { Badge, Button, EmptyState, GlassPanel, Input, PrivacyBadge, cn } from '@lifeos/ui';
-import { ExternalLink, Search as SearchIcon } from 'lucide-react';
+import { ExternalLink, Search as SearchIcon, Sparkles } from 'lucide-react';
 import * as React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { formatRelative, sourceLabel, splitHighlights } from '../lib/format.js';
@@ -32,12 +32,19 @@ const ENTITY_LABELS: Partial<Record<SearchEntity, string>> = {
  * listed explicitly, so an empty result never has to be interpreted.
  */
 export function SearchRoute() {
-  const { search, searchVersion, connectorAccounts, platform, refreshSearch } = useLifeOs();
+  const { search, searchVersion, connectorAccounts, platform, refreshSearch, settings } =
+    useLifeOs();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = React.useState(searchParams.get('q') ?? '');
   const [entity, setEntity] = React.useState<SearchEntity | 'all'>('all');
   const debounced = useDebouncedValue(query, 150);
+
+  const semanticEnabled = settings.featureFlags.includes(FEATURE_FLAGS.semanticSearch);
+  const [vectorCount, setVectorCount] = React.useState(() => search.vectorStatus.size);
+  const [buildingVectors, setBuildingVectors] = React.useState(false);
+  const [hybrid, setHybrid] = React.useState<(SearchResponse & { mode: string }) | null>(null);
+  const embedder = React.useMemo(() => new LocalEmbeddingProvider(), []);
 
   React.useEffect(() => {
     const next = new URLSearchParams(searchParams);
@@ -56,7 +63,7 @@ export function SearchRoute() {
     [connectorAccounts],
   );
 
-  const response = React.useMemo(() => {
+  const keywordResponse = React.useMemo(() => {
     void searchVersion;
     if (!debounced.trim()) return null;
     return search.search({
@@ -65,6 +72,40 @@ export function SearchRoute() {
       ...(entity === 'all' ? {} : { entities: [entity] }),
     });
   }, [debounced, entity, search, searchVersion]);
+
+  /**
+   * Hybrid pass.
+   *
+   * Runs only when the flag is on and vectors exist. The keyword result is
+   * already on screen by then, so this refines rather than delays.
+   */
+  React.useEffect(() => {
+    if (!semanticEnabled || vectorCount === 0 || !debounced.trim()) {
+      setHybrid(null);
+      return;
+    }
+    let cancelled = false;
+    void search
+      .searchHybrid(
+        {
+          query: debounced,
+          limit: 60,
+          ...(entity === 'all' ? {} : { entities: [entity] }),
+        },
+        embedder,
+      )
+      .then((result) => {
+        if (!cancelled) setHybrid(result);
+      })
+      .catch(() => {
+        if (!cancelled) setHybrid(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [debounced, embedder, entity, search, searchVersion, semanticEnabled, vectorCount]);
+
+  const response = hybrid ?? keywordResponse;
 
   const skipped = React.useMemo(() => describeSkippedSources(connected), [connected]);
 
@@ -93,10 +134,55 @@ export function SearchRoute() {
             Volltextsuche über alle lokal vorhandenen Daten — offline und ohne Serveranfrage.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void refreshSearch()}>
-          Index neu aufbauen
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setVectorCount(0);
+              void refreshSearch();
+            }}
+          >
+            Index neu aufbauen
+          </Button>
+          {semanticEnabled ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={buildingVectors}
+              onClick={() => {
+                setBuildingVectors(true);
+                void search
+                  .buildVectors(embedder)
+                  .then(setVectorCount)
+                  .finally(() => setBuildingVectors(false));
+              }}
+            >
+              <Sparkles />
+              {buildingVectors
+                ? 'Vektoren werden berechnet …'
+                : vectorCount > 0
+                  ? `Vektoren neu berechnen (${vectorCount})`
+                  : 'Ähnlichkeitssuche aktivieren'}
+            </Button>
+          ) : null}
+        </div>
       </header>
+
+      {semanticEnabled ? (
+        <GlassPanel intensity="subtle" className="p-3 text-[11px]">
+          <p className="font-medium">Ähnlichkeitssuche (lokal, kostenlos)</p>
+          <p className="mt-0.5 text-[var(--color-muted-foreground)]">
+            Die lokale Variante vergleicht Zeichen-N-Gramme. Sie findet Tippfehler, Beugungen und
+            Komposita — „Ernährungsplan“ findet „Ernährung“ — aber sie versteht keine Bedeutung:
+            „Auto“ findet nicht „Fahrzeug“. Dafür wäre ein kostenpflichtiger Embedding-Dienst nötig;
+            LifeOS lädt dafür kein Modell herunter und sendet ohne deine Freigabe nichts.
+            {vectorCount > 0
+              ? ` Aktuell ${vectorCount} Objekte vektorisiert.`
+              : ' Noch nicht aufgebaut — es wird rein nach Stichworten gesucht.'}
+          </p>
+        </GlassPanel>
+      ) : null}
 
       <Input
         type="search"
@@ -126,7 +212,8 @@ export function SearchRoute() {
                 </button>
               ))}
             <span className="ml-auto text-[11px] text-[var(--color-muted-foreground)]">
-              {response.tookMs} ms · {search.documentCount} indexierte Objekte
+              {hybrid ? 'hybrid' : 'Stichwort'} · {response.tookMs} ms · {search.documentCount}{' '}
+              indexierte Objekte
             </span>
           </div>
 

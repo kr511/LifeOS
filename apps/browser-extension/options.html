@@ -20,7 +20,14 @@
     <section>
       <h2>Verbindung</h2>
       <label for="endpoint">LifeOS-Adresse (nur localhost)</label>
-      <input id="endpoint" type="url" placeholder="http://127.0.0.1:5173" />
+      <input id="endpoint" type="url" placeholder="http://127.0.0.1:41789" />
+
+      <label for="pairing-token">Kopplungstoken</label>
+      <input id="pairing-token" type="password" autocomplete="off" placeholder="aus LifeOS kopieren" />
+      <p class="muted">
+        LifeOS zeigt den Token unter <em>Integrationen → Browser-Erweiterung</em>. Ohne ihn nimmt
+        die Desktop-App nichts an.
+      </p>
 
       <label class="row">
         <input id="auto-history" type="checkbox" />
@@ -38,6 +45,7 @@
 
       <div class="actions">
         <button id="save" type="button" class="primary">Speichern</button>
+        <button id="test" type="button">Verbindung testen</button>
         <button id="import-bookmarks" type="button">Lesezeichen importieren</button>
         <button id="flush" type="button">Warteschlange senden</button>
       </div>

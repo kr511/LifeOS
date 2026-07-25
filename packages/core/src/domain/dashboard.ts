@@ -162,6 +162,16 @@ export const WIDGET_DESCRIPTORS: WidgetDescriptor[] = [
     category: 'planning',
   },
   {
+    id: 'correlations',
+    title: 'Zusammenhänge',
+    description:
+      'Auffällige Korrelationen zwischen Kennzahlen der letzten 90 Tage. Beschreibt Zusammenhänge, keine Ursachen.',
+    defaultSize: 'md',
+    privacyScope: 'local-only',
+    sources: ['lifeos'],
+    category: 'health',
+  },
+  {
     id: 'connector-errors',
     title: 'Connector-Fehler',
     description: 'Verbindungen mit Fehlern oder abgelaufener Anmeldung.',

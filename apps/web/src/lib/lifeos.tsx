@@ -174,6 +174,10 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
           redirectUri: env.googleRedirectUri,
           tokenExchangeUrl: googleTokenExchangeUrl,
         },
+        spotify: {
+          clientId: env.spotifyClientId,
+          redirectUri: env.spotifyRedirectUri,
+        },
       }),
     [],
   );
@@ -279,10 +283,19 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const pushRef = React.useRef<LifeOsContextValue['push'] | null>(null);
+
   const automations = React.useMemo(
     () =>
       new AutomationEngine({
         store: store ?? new MemoryStore(),
+        // Actions that leave LifeOS go through the connector, which is what
+        // brings the confirmation dialog with them — the engine itself has no
+        // way to write to a vault or send anything.
+        runConnectorAction: async (connectorId, action, payload) => {
+          const result = await pushRef.current?.(connectorId, { type: action, payload });
+          return result?.ok ?? false;
+        },
         notify: (title, body) => {
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             new Notification(title, { body });
@@ -335,7 +348,10 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
         secrets: bridges.secrets,
         platform: bridges.platform,
         account,
-        fetch: globalThis.fetch.bind(globalThis),
+        // On the desktop, route through the native client so connectors whose
+        // APIs send no CORS headers (Steam, Discord) work at all. In the
+        // browser this is undefined and the normal fetch applies.
+        fetch: bridges.platform.nativeFetch ?? globalThis.fetch.bind(globalThis),
         now: () => new Date(),
         settings: (account?.settings ?? {}) as Record<string, unknown>,
         audit: async (entry) => {
@@ -402,6 +418,47 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
     },
     [buildConnectorContext, registry],
   );
+
+  // The engine is built before `push` exists, so it reaches it through a ref
+  // rather than being rebuilt on every render of the connector callbacks.
+  React.useEffect(() => {
+    pushRef.current = push;
+  }, [push]);
+
+  /**
+   * Automation scheduler.
+   *
+   * Deliberately a plain interval rather than a background service: LifeOS has
+   * no server, so an automation can only run while the app is open. That is
+   * stated in the UI instead of being papered over.
+   */
+  React.useEffect(() => {
+    if (!ready || !store) return;
+    let running = false;
+
+    const tick = () => {
+      if (running) return;
+      running = true;
+      void automations
+        .runDue()
+        .then((results) => {
+          if (results.length > 0) invalidateAll();
+        })
+        .catch(() => {
+          // A failing automation records its own status; the loop keeps going.
+        })
+        .finally(() => {
+          running = false;
+        });
+    };
+
+    const timer = setInterval(tick, 60_000);
+    const initial = setTimeout(tick, 5_000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(initial);
+    };
+  }, [automations, invalidateAll, ready, store]);
 
   const testConnection = React.useCallback<LifeOsContextValue['testConnection']>(
     async (connectorId) => {

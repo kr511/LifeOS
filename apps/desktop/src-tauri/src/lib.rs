@@ -10,6 +10,8 @@
 //! own.
 
 mod commands;
+mod net;
+mod receiver;
 mod secrets;
 mod state;
 
@@ -41,6 +43,13 @@ pub fn run() {
             commands::granted_directories,
             commands::watch_directory,
             commands::unwatch_directory,
+            // native http + extension receiver
+            commands::http_fetch,
+            commands::http_allowed_hosts,
+            commands::receiver_start,
+            commands::receiver_stop,
+            commands::receiver_status,
+            commands::receiver_take_captures,
             // store
             commands::store_init,
             commands::store_close,

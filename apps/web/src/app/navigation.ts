@@ -4,6 +4,7 @@ import {
   CircleDollarSign,
   Clock,
   Cog,
+  FileText,
   FolderKanban,
   Gamepad2,
   HeartPulse,
@@ -40,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/development', label: 'Entwicklung', icon: Terminal, group: 'leben' },
   { to: '/media', label: 'Medien', icon: Play, group: 'leben' },
   { to: '/gaming', label: 'Gaming', icon: Gamepad2, group: 'leben' },
+  { to: '/reports', label: 'Berichte', icon: FileText, group: 'leben', shortcut: 'g b' },
 
   { to: '/agents', label: 'Agenten', icon: Bot, group: 'system' },
   { to: '/automations', label: 'Automatisierungen', icon: CalendarDays, group: 'system' },

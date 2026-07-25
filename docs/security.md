@@ -65,6 +65,9 @@ Authorization Code Flow mit **PKCE** (RFC 7636), überall wo passend.
 * Kein Client Secret im Bundle. Wo ein Provider eines verlangt, macht die Edge
   Function den Austausch
 * Der Verifier steht nie in der Autorisierungs-URL (ein Test prüft das)
+* Ein Rücksprung **ohne** gespeicherten Vorgang wird abgelehnt. Den empfangenen
+  `state` als seine eigene Erwartung zu nehmen, würde die CSRF-Prüfung genau
+  dann aushebeln, wenn sie gebraucht wird — auch das ist ein Test
 
 Die Edge Function verifiziert zusätzlich die Supabase-Sitzung des Aufrufers,
 begrenzt die Rate pro Nutzer und gibt **nie** den rohen Fehlertext des
@@ -122,6 +125,42 @@ Kompromiss; Skript-Ausführung ist davon nicht betroffen.
   `fs:`- und `shell:`-Berechtigungen. Alles läuft über eigene Commands, die
   prüfen.
 
+## Netzwerk aus der Desktop-App
+
+Der native HTTP-Command (`net.rs`) existiert für APIs ohne CORS-Header. Er ist
+kein allgemeiner Proxy:
+
+* feste Host-Allowlist, exakter Hostname-Vergleich — kein Suffix-Matching
+* ausschließlich HTTPS
+* Umleitungen werden manuell verfolgt und **bei jedem Sprung erneut geprüft**,
+  sonst wäre ein 302 auf einen fremden Host ein Weg an der Liste vorbei
+* höchstens fünf Umleitungen, höchstens 8 MB Antwort
+
+## Empfänger für die Browser-Erweiterung
+
+Der Listener nimmt eine Erfassung nur an, wenn alle drei Bedingungen gelten:
+
+1. `X-LifeOS-Token` stimmt mit dem angezeigten Kopplungstoken überein,
+2. `Origin` beginnt mit `chrome-extension://` oder `moz-extension://`,
+3. die Verbindung kam über `127.0.0.1` — der Socket bindet nirgends sonst.
+
+Eine gewöhnliche Webseite mit gestohlenem Token wird an Bedingung 2 abgewiesen;
+ein Prozess im lokalen Netz an Bedingung 3. Beide Fälle sind als Rust-Tests
+festgehalten.
+
+## KI-Modi und Kosten
+
+* Standard ist der Zwischenablage-Modus: LifeOS baut den Prompt, du kopierst
+  ihn. Kein Schlüssel, keine Anfrage, keine Kosten.
+* Der API-Modus verlangt einen eigenen Schlüssel, der im Secret Store liegt —
+  in den Einstellungen wird nur die *Referenz* gespeichert.
+* Vor jeder Anfrage steht eine Kostenschätzung. Reicht das Monatsbudget nicht,
+  wird die Anfrage **verweigert**, nicht mit einer Warnung durchgelassen: eine
+  Schleife darf kein Geld ausgeben können.
+* Der Verbrauchszähler trägt den Monat, zu dem er gehört, und beginnt von
+  selbst neu — sonst würde „Monatsbudget" faktisch „seit Aktivierung" heißen.
+* Es gibt keinen impliziten Modellaufruf. Jede Anfrage startet der Nutzer.
+
 ## Rate Limits und Wiederholungen
 
 * Token-Bucket pro Connector, vor jedem Request
@@ -138,6 +177,18 @@ Datenquellen, Ziel, ob eine Bestätigung nötig war, ob sie erteilt wurde,
 Ergebnis, Zeitpunkt, Dauer. Per Konvention append-only — es gibt `record` und
 `complete`, aber kein Update, das nachträglich umschreibt, was eine Aktion war.
 Das Log ist `local-only` und hat keine Cloud-Tabelle.
+
+## Agenten
+
+Ein Agent erreicht nichts an der Laufzeit vorbei. Vor jedem Werkzeugaufruf
+prüft `checkPermission` drei unabhängige Dinge — Berechtigungsstufe,
+Datenbereich, Freigabeliste — und jedes Werkzeug mit Außenwirkung fragt
+zusätzlich, mit einer Vorschau des konkreten Inhalts. Wer ablehnt, findet
+nichts verändert vor: die Bestätigung liegt vor dem Handler, nicht danach.
+
+Der Kontextaufbau erzwingt dieselbe Grenze schon beim Lesen: ein Agent ohne
+`finance`-Bereich kann keine Finanzdaten im Prompt haben, weil sie gar nicht
+erst geladen werden.
 
 ## Was LifeOS nie tut
 

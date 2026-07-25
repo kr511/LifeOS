@@ -17,6 +17,7 @@ import { MoreRoute } from './routes/more.js';
 import { OAuthCallbackRoute } from './routes/oauth-callback.js';
 import { PrivacyRoute } from './routes/privacy.js';
 import { ProjectsRoute } from './routes/projects.js';
+import { ReportsRoute } from './routes/reports.js';
 import { SearchRoute } from './routes/search.js';
 import { SecondBrainRoute } from './routes/second-brain.js';
 import { SettingsRoute } from './routes/settings.js';
@@ -67,6 +68,7 @@ export function App() {
                       <Route path="/development" element={<DevelopmentRoute />} />
                       <Route path="/media" element={<MediaRoute />} />
                       <Route path="/gaming" element={<GamingRoute />} />
+                      <Route path="/reports" element={<ReportsRoute />} />
                       <Route path="/agents" element={<AgentsRoute />} />
                       <Route path="/automations" element={<AutomationsRoute />} />
                       <Route path="/integrations" element={<IntegrationsRoute />} />
