@@ -54,3 +54,6 @@ npm-debug.log*
 pnpm-debug.log*
 .turbo/
 .cache/
+
+# tauri generated
+apps/desktop/src-tauri/gen/

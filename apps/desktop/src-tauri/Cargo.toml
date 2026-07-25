@@ -1,0 +1,40 @@
+[package]
+name = "lifeos-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "LifeOS desktop shell"
+authors = ["LifeOS"]
+default-run = "lifeos-desktop"
+
+[lib]
+name = "lifeos_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+lifeos-indexer = { path = "../crates/lifeos-indexer" }
+lifeos-store = { path = "../crates/lifeos-store" }
+
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+chrono.workspace = true
+
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+
+# OS credential store: Windows Credential Manager, macOS Keychain,
+# Secret Service on Linux. Credentials never touch our own storage.
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+notify = "6"
+parking_lot = "0.12"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

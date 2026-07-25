@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimal capability set for the LifeOS main window. Filesystem and database access go through our own commands, which check the granted-directory list — the broad fs and shell plugin permissions are deliberately not granted.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:event:default",
+    {
+      "identifier": "dialog:allow-open",
+      "allow": [{ "directory": true, "multiple": false }]
+    },
+    "opener:default"
+  ]
+}
