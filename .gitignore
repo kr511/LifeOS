@@ -1,0 +1,56 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+dist-ssr/
+build/
+out/
+target/
+*.tsbuildinfo
+apps/web/dev-dist/
+apps/browser-extension/dist/
+
+# environment & secrets — never commit real values
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets.json
+.lifeos/
+
+# local databases
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+
+# test output
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# supabase local stack
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# misc
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.turbo/
+.cache/

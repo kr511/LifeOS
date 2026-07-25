@@ -1,0 +1,16 @@
+{
+  "name": "@lifeos/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:windows": "tauri build --bundles nsis,msi",
+    "tauri": "tauri",
+    "typecheck": "echo \"@lifeos/desktop has no TypeScript sources (Rust shell over @lifeos/web)\""
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.1"
+  }
+}

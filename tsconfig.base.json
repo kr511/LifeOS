@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": false,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "exactOptionalPropertyTypes": false,
+    "forceConsistentCasingInFileNames": true,
+
+    "baseUrl": ".",
+    "paths": {
+      "@lifeos/schemas": ["./packages/schemas/src/index.ts"],
+      "@lifeos/core": ["./packages/core/src/index.ts"],
+      "@lifeos/security": ["./packages/security/src/index.ts"],
+      "@lifeos/sync": ["./packages/sync/src/index.ts"],
+      "@lifeos/connectors": ["./packages/connectors/src/index.ts"],
+      "@lifeos/agents": ["./packages/agents/src/index.ts"],
+      "@lifeos/ui": ["./packages/ui/src/index.ts"],
+      "@lifeos/ui/*": ["./packages/ui/src/*"]
+    }
+  },
+  "exclude": ["**/node_modules", "**/dist", "**/target"]
+}
